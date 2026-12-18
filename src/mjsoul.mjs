@@ -1,9 +1,7 @@
 // Mahjong Soul lobby client: token login and the two contest requests the tracker needs.
 // Adapted from mahjong-review/mjsoul-to-tenhou/mjsoul-fetch.mjs.
-import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
-
-const mjs = createRequire(import.meta.url)('../vendor/mjs2tenhou.cjs');
+import * as mjs from './proto.mjs';
 
 const NEEDED = [
     'ReqFetchCustomizedContestByContestId', 'ResFetchCustomizedContestByContestId',
@@ -131,14 +129,12 @@ export class MjsClient {
     }
 
     // One page of finished games, newest first. Returns { nextIndex, games }.
-    // For the first page leave last_index out: the encoder writes an explicit 0, which the
-    // server reads as "records before index 0" and answers with an empty list.
+    // lastIndex 0 (the newest page) is left out of the request by the encoder; sent as an
+    // explicit 0, the server would answer with no records.
     async gameRecords(uniqueId, lastIndex = 0) {
-        const req = { unique_id: uniqueId };
-        if (lastIndex) req.last_index = lastIndex;
         const res = check(await this.conn.call('fetchCustomizedContestGameRecords',
             'ReqFetchCustomizedContestGameRecords', 'ResFetchCustomizedContestGameRecords',
-            req), 'Game records');
+            { unique_id: uniqueId, last_index: lastIndex }), 'Game records');
         return { nextIndex: res.next_index || 0, games: (res.record_list || []).map(toGame) };
     }
 

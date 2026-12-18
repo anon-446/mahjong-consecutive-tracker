@@ -47,7 +47,7 @@ Score per game = (final points - returnPoints) / 1000 + uma (+ oka for 1st). Tie
 go to the earlier seat, as in Mahjong Soul. Scoring is worked out from raw points each time,
 so changing these settings and running `npm run build` re-scores every stored game.
 
-## Deploy (GitHub Actions + GitHub Pages, free for public repos)
+## Deploy (GitHub Actions + GitHub Pages)
 
 - `.github/workflows/track.yml` runs every 5 minutes (GitHub may start it a few minutes late).
   It restores `tracker.sqlite` from the `data` branch, fetches new games, and force-pushes
@@ -67,5 +67,4 @@ and update the `MJS_ACCESS_TOKEN` secret.
 
 ## Credits
 
-`vendor/mjs2tenhou.cjs` is from `mahjong-review/mjsoul-to-tenhou`, which adapts
-[Equim-chan/tensoul](https://github.com/Equim-chan/tensoul) (MIT, `vendor/LICENSE.tensoul`).
+The Mahjong Soul protocol code (`src/proto.mjs`) is adapted from `mahjong-review/mjsoul-to-tenhou`.
