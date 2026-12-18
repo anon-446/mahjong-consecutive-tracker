@@ -8,7 +8,7 @@
   // Old links to a tournament (index.html#t<id>) now go to its own page.
   if (/^#t\d+$/.test(location.hash)) location.replace('tournament.html' + location.hash);
 </script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=dev">
 </head>
 <body>
 <header>
@@ -27,7 +27,7 @@
   <p id="empty" class="muted" hidden>No tournaments yet. They appear here once the tracker has checked them.</p>
   <ul id="list" class="cards"></ul>
 </main>
-<script src="common.js"></script>
-<script src="home.js"></script>
+<script src="common.js?v=dev"></script>
+<script src="home.js?v=dev"></script>
 </body>
 </html>
