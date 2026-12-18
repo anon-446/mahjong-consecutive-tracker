@@ -53,6 +53,7 @@
 
     function showUpdated() {
         if (!data) return;
+        if (!data.updatedAt) { $('updated').textContent = 'Not checked yet'; return; }
         const d = new Date(data.updatedAt);
         $('updated').textContent = `Last updated ${ago(d)}`;
         $('updated').title = d.toLocaleString();

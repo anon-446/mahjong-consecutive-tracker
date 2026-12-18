@@ -87,3 +87,4 @@ select { font: inherit; font-size: 16px; padding: 6px 10px; min-height: 40px; bo
 .cards .facts { margin: 8px 0 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; font-size: 14px; }
 .cards .facts dt { color: var(--muted); }
 .cards .facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.cards .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 0; }

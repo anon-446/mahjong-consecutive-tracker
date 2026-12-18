@@ -72,3 +72,17 @@ test('the old single contestId config still works', () => {
     const [t] = normalizeTournaments({ contestId: 635535, scoring: { streakLength: 4, returnPoints: 30000 } });
     assert.deepEqual(t, { id: 635535, streakLength: 4, overrides: { returnPoints: 30000 } });
 });
+
+test('each tournament shows its own last check time; one never checked shows none', () => {
+    const { db, cfg } = setup({ tournaments: [5, 7] });
+    db.setMeta('checkedAt:5', '2026-12-18T19:00:00.000Z');
+    writeStandings(db, cfg);
+    const list = read(join(cfg.outDir, 'tournaments.json')).tournaments;
+    assert.deepEqual(list.map(x => x.updatedAt), ['2026-12-18T19:00:00.000Z', null]);
+    assert.equal(read(join(cfg.outDir, 'data', '5.json')).updatedAt, '2026-12-18T19:00:00.000Z');
+    assert.equal(read(join(cfg.outDir, 'data', '7.json')).updatedAt, null);
+    // rewriting the files (as every run does) doesn't move a tournament's time; only a check does
+    writeStandings(db, cfg);
+    assert.equal(read(join(cfg.outDir, 'tournaments.json')).tournaments[0].updatedAt, '2026-12-18T19:00:00.000Z');
+    db.close();
+});

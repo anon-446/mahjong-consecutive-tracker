@@ -19,7 +19,7 @@ export function storedRules(db, id) {
 }
 
 export function writeStandings(db, cfg) {
-    const updatedAt = new Date().toISOString(); // time of the last successful check
+    const writtenAt = new Date().toISOString();
     mkdirSync(join(cfg.outDir, 'data'), { recursive: true });
     const index = [];
     for (const t of cfg.tournaments) {
@@ -28,9 +28,11 @@ export function writeStandings(db, cfg) {
         const overridden = Object.keys(t.overrides).length > 0;
         const games = db.games(t.id);
         const check = scoreCheck(games, scoring);
+        // when this tournament was last checked successfully (null until it has been)
+        const updatedAt = db.meta('checkedAt:' + t.id);
         const data = {
             updatedAt,
-            contest: { id: t.id, name: db.meta('contestName:' + t.id) || db.meta('contestName') || '' },
+            contest: { id: t.id, name: db.meta('contestName:' + t.id) || '' },
             scoring,
             // where the rules came from, and whether they reproduce the game's own scores
             rulesSource: overridden ? 'config' : rules ? 'mahjongsoul' : 'default',
@@ -50,7 +52,7 @@ export function writeStandings(db, cfg) {
             check, file: `data/${t.id}.json` });
     }
     writeJson(join(cfg.outDir, 'tournaments.json'), {
-        updatedAt,
+        writtenAt,
         tournaments: index.map(({ check, ...rest }) => rest),
     });
     return index;

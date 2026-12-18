@@ -87,6 +87,7 @@ async function pollOne(id) {
         lastIndex = nextIndex;
     }
     if (added) log(`Tournament ${id}: ${added} new game(s) from ${pages} page(s).`);
+    db.setMeta('checkedAt:' + id, new Date().toISOString()); // shown as "last updated" for this tournament
     return added;
 }
 
@@ -95,8 +96,20 @@ async function poll() {
         await client.connect();
         contests.clear();
     }
-    let added = 0;
-    for (const t of cfg.tournaments) added += await pollOne(t.id);
+    let added = 0, failed = 0, lastErr = null;
+    for (const t of cfg.tournaments) {
+        try {
+            added += await pollOne(t.id);
+        } catch (err) {
+            // a lost connection or expired login stops the run; anything else skips this tournament
+            if (err.fatal || !client.connected) throw err;
+            failed++;
+            lastErr = err;
+            contests.delete(t.id);
+            log(`Tournament ${t.id}: check failed: ${err.message}`);
+        }
+    }
+    if (failed && failed === cfg.tournaments.length) throw lastErr;
     return added;
 }
 
