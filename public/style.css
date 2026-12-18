@@ -55,3 +55,19 @@ tr.last-pinned td { border-bottom: 2px solid var(--line); }
 td.scores { white-space: nowrap; }
 .chip { display: inline-block; min-width: 3.6em; margin-right: 4px; padding: 1px 6px; border-radius: 4px; text-align: right;
         font-size: 13px; font-variant-numeric: tabular-nums; background: color-mix(in srgb, currentColor 10%, transparent); }
+a.button { display: inline-block; font: inherit; padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px;
+           background: var(--panel); color: var(--text); text-decoration: none; }
+a.button:hover { border-color: var(--accent); }
+a.button:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.about section { max-width: 760px; }
+.about section { margin: 0 0 28px; }
+.about h2 { font-size: 17px; margin: 0 0 8px; }
+.about p { margin: 6px 0; max-width: 68ch; }
+.formula { font-variant-numeric: tabular-nums; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+           padding: 8px 12px; display: inline-block; }
+.about table.example { width: auto; margin: 10px 0 6px; }
+.about table.example td, .about table.example th { padding: 5px 12px; }
+.about dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 10px 0; }
+.about dt { font-weight: 600; }
+.about dd { margin: 0; }
+@media (max-width: 600px) { .about dl { grid-template-columns: minmax(0, 1fr); } .about dd { margin-bottom: 6px; } }
