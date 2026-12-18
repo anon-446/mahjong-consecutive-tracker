@@ -70,15 +70,16 @@ settings, so `npm run build` re-scores every stored game.
 
 ## Deploy (GitHub Actions + GitHub Pages)
 
-- `.github/workflows/track.yml` runs every 5 minutes (GitHub may start it a few minutes late).
-  It restores `tracker.sqlite` from the `data` branch, fetches new games for every tournament,
-  and force-pushes `tracker.sqlite`, `tournaments.json` and `data/<id>.json` back to `data` as a
-  single commit.
-- `.github/workflows/pages.yml` publishes `public/` to GitHub Pages when it changes on `main`.
-  On `<owner>.github.io/<repo>/` the page reads the standings from the `data` branch.
+`.github/workflows/track.yml` runs every 5 minutes (GitHub may start it a few minutes late), and
+on every push to `main` that changes `config.json`, `src/` or `public/`. It restores
+`tracker.sqlite` from the `data` branch, fetches new games for every tournament, force-pushes
+`tracker.sqlite`, `tournaments.json` and `data/<id>.json` back to `data` as a single commit,
+and deploys `public/` with those standings to GitHub Pages, so a run shows on the site at once.
+If the fetch fails, the site is still deployed with the last standings and the run is marked
+failed.
 
-To add or change a tournament, edit `tournaments` in `config.json` and push to `main`; the next
-track run fetches it. A tournament taken off the list keeps its games in the database, so adding
+To add or change a tournament, edit `tournaments` in `config.json` and push to `main`; the run
+that starts fetches it. A tournament taken off the list keeps its games in the database, so adding
 it back needs no download.
 
 One-time setup on GitHub:
@@ -86,7 +87,7 @@ One-time setup on GitHub:
 1. Settings > Secrets and variables > Actions: add `MJS_ACCESS_TOKEN` and `MJS_LOGIN_TYPE`
    with the values from `mjsoul.env`.
 2. Settings > Pages: set Source to "GitHub Actions".
-3. Actions tab: run "track" once by hand, then "pages".
+3. Actions tab: run "track" once by hand.
 
 If the token expires, the track runs fail (GitHub emails the repo owner). Save a new token
 and update the `MJS_ACCESS_TOKEN` secret.

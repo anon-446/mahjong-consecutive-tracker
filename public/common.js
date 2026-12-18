@@ -2,13 +2,9 @@
 // Shared by the leaderboard and the About page: where the standings files are, and which
 // tournament is selected (the address's #t<id>, else the first in config.json).
 window.standings = (() => {
-    // On GitHub Pages (<owner>.github.io/<repo>/) the files come from the repo's `data` branch,
-    // which the track workflow updates; anywhere else, from beside the page.
+    // The standings sit beside the page: the track workflow deploys them with the site.
     function url(path) {
-        const m = location.hostname.match(/^([^.]+)\.github\.io$/);
-        const repo = location.pathname.split('/')[1];
-        const base = m && repo ? `https://raw.githubusercontent.com/${m[1]}/${repo}/data/` : '';
-        return base + path + '?t=' + Date.now();
+        return path + '?t=' + Date.now();
     }
 
     async function getJson(path) {
