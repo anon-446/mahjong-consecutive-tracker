@@ -1,9 +1,9 @@
 # Mahjong Soul consecutive tracker
 
-Watches one Mahjong Soul tournament, saves every finished game to SQLite, and works out each
-player's **best N-game streak** (highest total over N games in a row) and their **current**
-last N-1 games. Scores are raw points plus uma (and oka, if set). Needs Node 22.13 or later;
-there are no packages to install.
+Watches one or more Mahjong Soul tournaments, saves every finished game to SQLite, and works out
+each player's **best N-game streak** (highest total over N games in a row) and their **current**
+last N-1 games. Each tournament's scoring rules (uma, starting and return points) are read from
+its own settings in Mahjong Soul. Needs Node 22.13 or later; there are no packages to install.
 
 ## Setup
 
@@ -19,41 +19,66 @@ there are no packages to install.
    Mahjong Soul allows one session per account, so the tracker logs that account out of any
    open game client. Use an alt account for the tracker.
 
-2. Set `contestId` in `config.json` to the tournament ID shown in the game.
+2. List the tournament IDs shown in the game under `tournaments` in `config.json`.
 
 ## Run
 
 ```powershell
 npm run once     # check once, then exit
 npm start        # check every pollSeconds (default 300), forever
-npm run build    # rewrite public/data.json from the database only (e.g. after changing scoring)
+npm run build    # rewrite the standings from the database only (e.g. after changing settings)
 npm test
 ```
 
-New games go to `data/tracker.sqlite`; standings go to `public/data.json`.
+New games go to `data/tracker.sqlite`. Standings go to `public/tournaments.json` (the list of
+tournaments) and `public/data/<id>.json` (one per tournament). `npm run serve` shows the page at
+http://localhost:8080/; add `#t<id>` to the address to open a given tournament.
 
 ## Settings (`config.json`)
 
+```json
+{
+  "tournaments": [
+    { "id": 635535 },
+    { "id": 123456, "streakLength": 6, "scoring": { "uma": [20, 10, -10, -20] } }
+  ],
+  "streakLength": 5,
+  "pollSeconds": 300
+}
+```
+
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `contestId` | | Tournament ID shown in the game |
-| `pollSeconds` | 300 | How often to check for finished games |
-| `scoring.streakLength` | 5 | N in "consecutive N" |
-| `scoring.uma` | `[15, 5, -5, -15]` | Uma by placement, in thousands |
-| `scoring.startingPoints` | 25000 | Starting points |
-| `scoring.returnPoints` | 25000 | Return points; above starting points, the difference x 4 is oka for 1st |
+| `tournaments` | | Tournament IDs shown in the game, in the order of the page's menu. An entry is an ID, or an object with `id` and optional `streakLength` and `scoring`. |
+| `streakLength` | 5 | N in "consecutive N", for tournaments that don't set their own |
+| `pollSeconds` | 300 | How often `npm start` checks for finished games |
+| `scoring` (per tournament, or top level for all) | from Mahjong Soul | Overrides: `uma` (by placement, in thousands), `startingPoints`, `returnPoints` |
 
-Score per game = (final points - returnPoints) / 1000 + uma (+ oka for 1st). Ties in points
-go to the earlier seat, as in Mahjong Soul. Scoring is worked out from raw points each time,
-so changing these settings and running `npm run build` re-scores every stored game.
+The older form `{ "contestId": 635535 }` still works. `CONTEST_ID` (comma-separated) overrides
+the list.
+
+**Scoring.** Score per game = (final points - return points) / 1000 + uma, plus oka for 1st
+(return minus starting points, times the number of players). Ties in points go to the earlier
+seat, as in Mahjong Soul. The rules come from the tournament's settings (`GameDetailRule`:
+`init_point` is the starting points, `jingsuanyuandian` the return points, `shunweima_2..4` the
+uma for 2nd to 4th; `fandian` is the points 1st needs to end the game and is not part of the
+score). Every run compares the scores worked out from these rules with Mahjong Soul's own for
+each stored result and logs any that differ. Unless `scoring` is overridden, the page uses
+Mahjong Soul's own score for each game; with an override, scores are worked out from the
+settings, so `npm run build` re-scores every stored game.
 
 ## Deploy (GitHub Actions + GitHub Pages)
 
 - `.github/workflows/track.yml` runs every 5 minutes (GitHub may start it a few minutes late).
-  It restores `tracker.sqlite` from the `data` branch, fetches new games, and force-pushes
-  `tracker.sqlite` and `data.json` back to `data` as a single commit.
+  It restores `tracker.sqlite` from the `data` branch, fetches new games for every tournament,
+  and force-pushes `tracker.sqlite`, `tournaments.json` and `data/<id>.json` back to `data` as a
+  single commit.
 - `.github/workflows/pages.yml` publishes `public/` to GitHub Pages when it changes on `main`.
-  On `<owner>.github.io/<repo>/` the page reads `data.json` from the `data` branch.
+  On `<owner>.github.io/<repo>/` the page reads the standings from the `data` branch.
+
+To add or change a tournament, edit `tournaments` in `config.json` and push to `main`; the next
+track run fetches it. A tournament taken off the list keeps its games in the database, so adding
+it back needs no download.
 
 One-time setup on GitHub:
 

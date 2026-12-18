@@ -1,4 +1,4 @@
-// Mahjong Soul lobby client: token login and the two contest requests the tracker needs.
+// Mahjong Soul lobby client: token login and the contest requests the tracker needs.
 // Adapted from mahjong-review/mjsoul-to-tenhou/mjsoul-fetch.mjs.
 import { randomUUID } from 'node:crypto';
 import * as mjs from './proto.mjs';
@@ -6,6 +6,7 @@ import * as mjs from './proto.mjs';
 const NEEDED = [
     'ReqFetchCustomizedContestByContestId', 'ResFetchCustomizedContestByContestId',
     'ReqFetchCustomizedContestGameRecords', 'ResFetchCustomizedContestGameRecords',
+    'ReqEnterCustomizedContest', 'ResEnterCustomizedContest',
 ];
 
 class Connection {
@@ -128,6 +129,14 @@ export class MjsClient {
         return { uniqueId: info.unique_id, contestId: info.contest_id || contestId, name: info.contest_name || '' };
     }
 
+    // The tournament's scoring rules, from its settings (the same ones the game shows).
+    async rules(uniqueId) {
+        const res = check(await this.conn.call('enterCustomizedContest', 'ReqEnterCustomizedContest',
+            'ResEnterCustomizedContest', { unique_id: uniqueId, lang: 'en' }), 'Tournament rules');
+        try { await this.conn.call('leaveCustomizedContest', 'ReqCommon', 'ResCommon', {}); } catch { /* not needed */ }
+        return rulesFromDetail(res.detail_info);
+    }
+
     // One page of finished games, newest first. Returns { nextIndex, games }.
     // lastIndex 0 (the newest page) is left out of the request by the encoder; sent as an
     // explicit 0, the server would answer with no records.
@@ -159,4 +168,21 @@ export function toGame(rec) {
         };
     });
     return { uuid: rec.uuid, startTime: rec.start_time, endTime: rec.end_time, results };
+}
+
+// CustomizedContestDetail -> { players, uma, startingPoints, returnPoints }.
+// GameDetailRule: init_point = starting points; jingsuanyuandian = the points scores are measured
+// from (return points: oka is the difference x players, paid to 1st); shunweima_2..4 = uma for
+// 2nd..4th in thousands, 1st getting the rest. fandian is the points 1st needs to end the game,
+// not part of the score. Modes 11 and up are three-player.
+export function rulesFromDetail(detail) {
+    const mode = detail && detail.game_mode;
+    const r = mode && mode.detail_rule;
+    if (!r) return null;
+    const players = mode.mode >= 11 ? 3 : 4;
+    const startingPoints = r.init_point || (players === 3 ? 35000 : 25000);
+    const returnPoints = r.jingsuanyuandian || startingPoints;
+    const lower = [r.shunweima_2, r.shunweima_3, r.shunweima_4].slice(0, players - 1).map(v => Number(v) || 0);
+    const first = -lower.reduce((a, b) => a + b, 0);
+    return { players, uma: [first, ...lower], startingPoints, returnPoints };
 }

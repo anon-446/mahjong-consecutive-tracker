@@ -1,9 +1,9 @@
-// Always-on fetcher: checks the tournament for finished games every pollSeconds,
-// saves new ones to SQLite and rewrites public/data.json.
+// Always-on fetcher: checks each tournament for finished games every pollSeconds, saves new
+// ones to SQLite and rewrites the standings in public/.
 //
 //   node src/tracker.mjs           run forever
 //   node src/tracker.mjs --once    check once and exit
-//   node src/tracker.mjs --build   only rewrite data.json from the database (no login)
+//   node src/tracker.mjs --build   only rewrite the standings from the database (no login)
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.mjs';
@@ -15,53 +15,88 @@ const cfg = loadConfig(root);
 const args = new Set(process.argv.slice(2));
 const log = (...a) => console.error(new Date().toISOString(), ...a);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const PAUSE = 1500; // between requests while paging, and between tournaments
 
-if (!cfg.contestId) {
-    console.error('Set contestId in config.json (or CONTEST_ID) to the tournament ID shown in the game.');
+if (!cfg.tournaments.length) {
+    console.error('List the tournament IDs shown in the game under "tournaments" in config.json (or set CONTEST_ID).');
     process.exit(2);
 }
 const db = openDb(cfg.dbPath);
 
+function report(index, all) {
+    for (const t of index) {
+        const c = t.check;
+        if (c.mismatches) {
+            log(`Tournament ${t.id}: ${c.mismatches} of ${c.checked} scores differ from Mahjong Soul's own, e.g.`,
+                c.examples.map(e => `${e.uuid} seat ${e.seat}: ${e.points} pts -> ours ${e.ours}, server ${e.server}`).join('; '));
+        } else if (all) {
+            log(`Tournament ${t.id} (${t.name || 'no name'}): ${t.gameCount} games, ${t.players} players; ` +
+                `${c.checked} scores match Mahjong Soul's own.`);
+        }
+    }
+}
+
 if (args.has('--build')) {
-    const data = writeStandings(db, cfg);
-    log(`Wrote ${cfg.outFile}: ${data.gameCount} games, ${data.players.length} players.`);
+    const index = writeStandings(db, cfg);
+    report(index, true);
+    log(`Wrote ${cfg.outDir}: ${index.length} tournament(s).`);
     process.exit(0);
 }
 
 const { MjsClient } = await import('./mjsoul.mjs');
 const client = new MjsClient(cfg, log);
-let contest = null;
+const contests = new Map(); // id -> { uniqueId, name }, for this connection
 const MAX_PAGES = 200;
 
+// Tournament name and rules, once per connection.
+async function contestInfo(id) {
+    if (contests.has(id)) return contests.get(id);
+    const c = await client.contest(id);
+    db.setMeta('contestName:' + id, c.name);
+    await sleep(PAUSE);
+    const rules = await client.rules(c.uniqueId);
+    if (rules) {
+        db.setMeta('rules:' + id, JSON.stringify(rules));
+        log(`Tournament ${id}: ${c.name || '(no name)'}; ${rules.players} players, start ${rules.startingPoints}, ` +
+            `return ${rules.returnPoints}, uma ${rules.uma.join('/')}`);
+    } else {
+        log(`Tournament ${id}: ${c.name || '(no name)'}; no rules in its settings, using defaults.`);
+    }
+    contests.set(id, c);
+    return c;
+}
+
 // Fetch pages (newest first) until we reach a game we already have.
-async function poll() {
-    if (!client.connected) {
-        await client.connect();
-        contest = null;
-    }
-    if (!contest) {
-        contest = await client.contest(cfg.contestId);
-        db.setMeta('contestName', contest.name);
-        log(`Tournament ${cfg.contestId}: ${contest.name || '(no name)'}`);
-    }
+async function pollOne(id) {
+    const contest = await contestInfo(id);
     let added = 0;
     let lastIndex = 0;
     let pages = 0;
     for (let page = 0; page < MAX_PAGES; page++) {
         pages++;
+        await sleep(PAUSE);
         const { nextIndex, games } = await client.gameRecords(contest.uniqueId, lastIndex);
         let reachedKnown = false;
         for (const game of games) {
             if (db.hasGame(game.uuid)) { reachedKnown = true; continue; }
             if (!game.results.length) continue; // not finished
-            db.insertGame(cfg.contestId, game);
+            db.insertGame(id, game);
             added++;
         }
         if (reachedKnown || !games.length || !nextIndex || nextIndex === lastIndex) break;
         lastIndex = nextIndex;
-        await sleep(1500); // stay gentle while backfilling
     }
-    if (added) log(`Fetched ${pages} page(s) of game records.`);
+    if (added) log(`Tournament ${id}: ${added} new game(s) from ${pages} page(s).`);
+    return added;
+}
+
+async function poll() {
+    if (!client.connected) {
+        await client.connect();
+        contests.clear();
+    }
+    let added = 0;
+    for (const t of cfg.tournaments) added += await pollOne(t.id);
     return added;
 }
 
@@ -73,8 +108,9 @@ for (;;) {
         const added = await poll();
         failures = 0;
         // rewritten every run so the page's "last updated" shows the last successful check
-        const data = writeStandings(db, cfg);
-        if (added || first) log(`${added} new game(s); ${data.gameCount} games, ${data.players.length} players.`);
+        const index = writeStandings(db, cfg);
+        report(index, added || first);
+        if (added || first) log(`${added} new game(s) in all.`);
         first = false;
     } catch (err) {
         failures++;

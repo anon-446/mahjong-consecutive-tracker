@@ -1,14 +1,7 @@
 'use strict';
-// Fills the About page's numbers (N, uma, return points, oka, the worked example) from
-// data.json, so it stays right when config.json changes. Text is only set with textContent.
+// Fills the About page's numbers (N, uma, return points, oka, the worked example) from the
+// selected tournament's standings, so they follow its rules and config.json. Text is only set with textContent.
 (() => {
-    // Same source as app.js: the `data` branch on GitHub Pages, data.json beside the page elsewhere.
-    function dataUrl() {
-        const m = location.hostname.match(/^([^.]+)\.github\.io$/);
-        const repo = location.pathname.split('/')[1];
-        if (m && repo) return `https://raw.githubusercontent.com/${m[1]}/${repo}/data/data.json`;
-        return 'data.json';
-    }
     const all = sel => document.querySelectorAll(sel);
     const set = (sel, text) => all(sel).forEach(e => { e.textContent = text; });
     const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(1);
@@ -26,6 +19,17 @@
         set('.oka', oka ? ` 1st also gets an oka of +${oka}.` : ' There is no oka.');
         const name = data.contest.name || `Tournament ${data.contest.id}`;
         document.getElementById('contest').textContent = `${name} (tournament ${data.contest.id})`;
+        const src = {
+            mahjongsoul: 'The starting points, return points and uma are read from the tournament\'s own settings in Mahjong Soul.',
+            config: 'The scoring settings for this tournament are set by the site\'s owner.',
+            default: 'The tournament\'s settings have not been read yet, so standard settings are shown.',
+        }[data.rulesSource];
+        const c = data.scoreCheck;
+        const check = c && c.checked ? (c.mismatches
+            ? ` ${c.mismatches} of ${c.checked} results differ from the game's own scores` +
+              (data.scores === 'mahjongsoul' ? "; the game's scores are used." : '.')
+            : ` Worked out this way, all ${c.checked.toLocaleString()} results match the game's own scores.`) : '';
+        if (src) document.getElementById('source').textContent = src + check;
 
         // Worked example: a spread of final points that sums to the starting total.
         const start = s.startingPoints * players;
@@ -50,8 +54,14 @@
         });
     }
 
-    fetch(dataUrl() + '?t=' + Date.now(), { cache: 'no-store' })
-        .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-        .then(fill)
-        .catch(() => { /* keep the default numbers written in the page */ });
+    async function start() {
+        try {
+            const list = await standings.index();
+            const id = standings.selectedId(list);
+            document.getElementById('back').href = './#t' + id;
+            fill(await standings.load(list, id));
+        } catch { /* keep the default numbers written in the page */ }
+    }
+    addEventListener('hashchange', start);
+    start();
 })();

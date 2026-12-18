@@ -1,12 +1,9 @@
 {
-  "contestId": 635535,
+  "tournaments": [
+    { "id": 635535 }
+  ],
+  "streakLength": 5,
   "pollSeconds": 300,
-  "scoring": {
-    "streakLength": 5,
-    "uma": [15, 5, -5, -15],
-    "startingPoints": 25000,
-    "returnPoints": 25000
-  },
   "dbPath": "data/tracker.sqlite",
-  "outFile": "public/data.json"
+  "outDir": "public"
 }

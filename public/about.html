@@ -12,12 +12,12 @@
     <h1>About this page</h1>
     <p class="muted" id="contest">How the leaderboard works</p>
   </div>
-  <div class="status"><a class="button" href="./">Back to the leaderboard</a></div>
+  <div class="status"><a class="button" id="back" href="./">Back to the leaderboard</a></div>
 </header>
 <main class="about">
   <section>
     <h2>What it shows</h2>
-    <p>This page follows one Mahjong Soul tournament. Every finished game in the tournament's game log is
+    <p>This page follows Mahjong Soul tournaments; pick one with the menu at the top of the leaderboard when there is more than one. Every finished game in the tournament's game log is
       saved, and for each player it works out the best total they have scored over
       <b class="n">5</b> games in a row, and how their most recent <b class="n1">4</b> games are going.</p>
     <p>"In a row" means consecutive games <em>for that player</em>, in the order they finished. Games
@@ -38,7 +38,8 @@
     </table>
     <p class="muted small">Example game; the four scores always add up to 0. If two players finish on the same points,
       the one who started closer to East gets the higher place, as in Mahjong Soul. Points can go below zero in
-      tournaments without bust-outs. These scores match the tournament's own scores in the game.</p>
+      tournaments without bust-outs.</p>
+    <p id="source">The starting points, return points and uma are read from the tournament's own settings in Mahjong Soul.</p>
   </section>
 
   <section>
@@ -76,6 +77,7 @@
       without reloading the page. Player names are the ones shown in the game.</p>
   </section>
 </main>
+<script src="common.js"></script>
 <script src="about.js"></script>
 </body>
 </html>

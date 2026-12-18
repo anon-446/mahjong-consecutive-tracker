@@ -11,11 +11,13 @@
   <div>
     <h1 id="title">Consecutive streaks</h1>
     <p id="rules" class="muted"></p>
+    <p id="tournament-box" hidden><label for="tournament" class="muted small">Tournament</label>
+      <select id="tournament"></select></p>
   </div>
   <div class="status">
     <span id="updated" class="muted">Loading…</span>
     <button id="refresh" type="button">Refresh</button>
-    <a class="button" href="about.html">About</a>
+    <a class="button" id="about" href="about.html">About</a>
   </div>
 </header>
 <main>
@@ -43,6 +45,7 @@
   </div>
   <p class="muted small">Click a player to see their games. Use ☆ to pin players to the top (saved in this browser). Scores are points / 1000 with uma, relative to return points.</p>
 </main>
+<script src="common.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

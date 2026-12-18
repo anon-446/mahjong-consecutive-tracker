@@ -18,9 +18,33 @@ export function gameScore(points, rank, scoring, players = scoring.uma.length) {
 
 const sum = games => Math.round(games.reduce((t, g) => t + g.score * 10, 0)) / 10;
 
-// games: [{ uuid, endTime, results: [{ seat, accountId, nickname, points }] }] in any order.
+// Mahjong Soul's own score for a result (total_point is in points), or null if it has none.
+const serverScore = r => (r.serverTotalPoint == null ? null : Math.round(r.serverTotalPoint / 100) / 10);
+
+// Compare the score worked out from the rules with Mahjong Soul's own, for every result.
+// Returns { checked, mismatches, examples: [{ uuid, seat, points, ours, server }] }.
+export function scoreCheck(games, scoring) {
+    let checked = 0, mismatches = 0;
+    const examples = [];
+    for (const game of games) {
+        for (const r of placements(game.results)) {
+            const server = serverScore(r);
+            if (server == null) continue;
+            checked++;
+            const ours = gameScore(r.points, r.rank, scoring, game.results.length);
+            if (ours !== server) {
+                mismatches++;
+                if (examples.length < 5) examples.push({ uuid: game.uuid, seat: r.seat, points: r.points, ours, server });
+            }
+        }
+    }
+    return { checked, mismatches, examples };
+}
+
+// games: [{ uuid, endTime, results: [{ seat, accountId, nickname, points, serverTotalPoint? }] }] in any order.
+// useServerScore: take Mahjong Soul's own score where a result has one (else work it out).
 // Returns one entry per player, best streak first.
-export function buildStandings(games, scoring) {
+export function buildStandings(games, scoring, { useServerScore = false } = {}) {
     const n = scoring.streakLength;
     const byPlayer = new Map();
     const sorted = [...games].sort((a, b) => a.endTime - b.endTime || (a.uuid < b.uuid ? -1 : 1));
@@ -31,7 +55,7 @@ export function buildStandings(games, scoring) {
             if (!p) byPlayer.set(r.accountId, p = { accountId: r.accountId, nickname: r.nickname, games: [] });
             p.nickname = r.nickname || p.nickname; // keep the latest name
             p.games.push({ uuid: game.uuid, endTime: game.endTime, seat: r.seat, rank: r.rank, points: r.points,
-                score: gameScore(r.points, r.rank, scoring, game.results.length) });
+                score: (useServerScore ? serverScore(r) : null) ?? gameScore(r.points, r.rank, scoring, game.results.length) });
         }
     }
     const players = [];

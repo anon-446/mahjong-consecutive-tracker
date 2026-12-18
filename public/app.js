@@ -1,5 +1,5 @@
 'use strict';
-// Reads data.json (written by the tracker) and draws the leaderboard. Player names come from
+// Reads the standings (written by the tracker; see common.js) and draws the leaderboard. Player names come from
 // the game, so they are only ever set with textContent.
 (() => {
     const $ = id => document.getElementById(id);
@@ -15,13 +15,19 @@
         render();
     }
 
-    // On GitHub Pages (<owner>.github.io/<repo>/) the standings come from the repo's `data`
-    // branch, which the track workflow updates; anywhere else, from data.json beside the page.
-    function dataUrl() {
-        const m = location.hostname.match(/^([^.]+)\.github\.io$/);
-        const repo = location.pathname.split('/')[1];
-        if (m && repo) return `https://raw.githubusercontent.com/${m[1]}/${repo}/data/data.json`;
-        return 'data.json';
+    let list = [];       // tournaments, from tournaments.json (see common.js)
+    let currentId = null;
+
+    // The tournament menu, shown only when there is more than one.
+    function showMenu() {
+        const sel = $('tournament');
+        sel.replaceChildren(...list.map(t => {
+            const o = el('option', { value: String(t.id), text: t.name || `Tournament ${t.id}` });
+            o.selected = t.id === currentId;
+            return o;
+        }));
+        $('tournament-box').hidden = list.length < 2;
+        $('about').href = 'about.html#t' + currentId;
     }
 
     const fmt = n => (n > 0 ? '+' : '') + n.toFixed(1);
@@ -137,16 +143,17 @@
         btn.disabled = true;
         btn.textContent = 'Refreshing…';
         try {
-            const r = await fetch(dataUrl() + '?t=' + Date.now(), { cache: 'no-store' });
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            data = await r.json();
+            list = await standings.index();
+            currentId = standings.selectedId(list);
+            showMenu();
+            data = await standings.load(list, currentId);
             const s = data.scoring;
             const name = data.contest.name || `Tournament ${data.contest.id}`;
             document.title = `${name}: consecutive ${s.streakLength}`;
             $('title').textContent = name;
             const oka = (s.returnPoints - s.startingPoints) * s.uma.length / 1000;
             $('rules').textContent = `Best ${s.streakLength} games in a row · uma ${s.uma.join(' / ')}` +
-                (oka ? ` · oka ${oka}` : '');
+                (oka ? ` · oka ${oka}` : '') + ` · start ${s.startingPoints.toLocaleString()}`;
             $('h-best').textContent = `Best ${s.streakLength}`;
             $('h-current').textContent = `Last ${s.streakLength - 1}`;
             $('h-scores').textContent = `Last ${s.streakLength - 1} scores`;
@@ -163,6 +170,8 @@
     }
 
     $('refresh').addEventListener('click', load);
+    $('tournament').addEventListener('change', e => { location.hash = 't' + e.target.value; });
+    addEventListener('hashchange', () => { open.clear(); load(); });
     $('filter').addEventListener('input', render);
     setInterval(showUpdated, 30000);
     load();

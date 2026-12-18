@@ -1,5 +1,6 @@
 # Every 5 minutes: fetch new tournament games and publish the standings to the `data` branch.
-# The database and data.json live on `data` as a single force-pushed commit, so history stays small.
+# The database and standings (tournaments.json, data/<id>.json) live on `data` as a single
+# force-pushed commit, so history stays small.
 # Needs repo secrets MJS_ACCESS_TOKEN and MJS_LOGIN_TYPE (from mjsoul.env).
 name: track
 on:
@@ -34,11 +35,12 @@ jobs:
       - name: Publish to the data branch
         run: |
           out=$(mktemp -d)
-          cp data/tracker.sqlite public/data.json "$out"/
+          cp data/tracker.sqlite public/tournaments.json "$out"/
+          cp -r public/data "$out"/data
           cd "$out"
           git init -q -b data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tracker.sqlite data.json
+          git add tracker.sqlite tournaments.json data
           git commit -q -m "Standings $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data

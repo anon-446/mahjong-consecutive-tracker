@@ -1,4 +1,4 @@
-// Writes a made-up public/data.json so the page can be tried without a login:
+// Writes made-up standings to public/ so the page can be tried without a login:
 //   node scripts/make-demo-data.mjs
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { openDb } from '../src/db.mjs';
 import { writeStandings } from '../src/output.mjs';
-import { DEFAULT_SCORING } from '../src/config.mjs';
+import { normalizeTournaments } from '../src/config.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const db = openDb(join(mkdtempSync(join(tmpdir(), 'demo-')), 'demo.sqlite'));
@@ -21,6 +21,6 @@ for (let i = 0; i < 60; i++) {
     db.insertGame(1, { uuid: 'demo-' + i, startTime: 1765000000 + i * 3000, endTime: 1765002000 + i * 3000,
         results: seats.map((a, seat) => ({ seat, accountId: a + 1, nickname: names[a], points: pts[seat] })) });
 }
-db.setMeta('contestName', 'Demo tournament');
-const data = writeStandings(db, { contestId: 1, scoring: DEFAULT_SCORING, outFile: join(root, 'public', 'data.json') });
-console.error(`Wrote demo data: ${data.gameCount} games, ${data.players.length} players.`);
+db.setMeta('contestName:1', 'Demo tournament');
+const [t] = writeStandings(db, { tournaments: normalizeTournaments({ tournaments: [1] }), outDir: join(root, 'public') });
+console.error(`Wrote demo data: ${t.gameCount} games, ${t.players} players.`);

@@ -59,3 +59,28 @@ test('AI seats are skipped', () => {
     g.results[3].accountId = 0;
     assert.equal(buildStandings([g], S).length, 3);
 });
+
+test('rules come from the tournament settings', async () => {
+    const { rulesFromDetail } = await import('../src/mjsoul.mjs');
+    // as tournament 635535 sends them (fandian is not part of the score)
+    const four = { game_mode: { mode: 2, detail_rule: { init_point: 25000, fandian: 30000, jingsuanyuandian: 25000,
+        shunweima_2: 5, shunweima_3: -5, shunweima_4: -15 } } };
+    assert.deepEqual(rulesFromDetail(four), { players: 4, uma: [15, 5, -5, -15], startingPoints: 25000, returnPoints: 25000 });
+    const ranked = { game_mode: { mode: 2, detail_rule: { init_point: 25000, jingsuanyuandian: 30000,
+        shunweima_2: 10, shunweima_3: -10, shunweima_4: -30 } } };
+    const r = rulesFromDetail(ranked);
+    assert.deepEqual(r.uma, [30, 10, -10, -30]);
+    assert.equal(gameScore(40000, 1, r), 60); // +10 + 30 + 20 oka
+    const three = { game_mode: { mode: 12, detail_rule: { init_point: 35000, jingsuanyuandian: 40000, shunweima_2: 0, shunweima_3: -15 } } };
+    assert.deepEqual(rulesFromDetail(three), { players: 3, uma: [15, 0, -15], startingPoints: 35000, returnPoints: 40000 });
+    assert.equal(rulesFromDetail({}), null);
+});
+
+test('scoreCheck counts results that differ from the server', async () => {
+    const { scoreCheck } = await import('../src/scoring.mjs');
+    const g = game(1, [40000, 30000, 20000, 10000]);
+    g.results.forEach((r, i) => { r.serverTotalPoint = [30000, 10000, -10000, -30000][i]; });
+    assert.deepEqual(scoreCheck([g], S), { checked: 4, mismatches: 0, examples: [] });
+    g.results[0].serverTotalPoint = 50000;
+    assert.equal(scoreCheck([g], S).mismatches, 1);
+});

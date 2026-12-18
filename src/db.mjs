@@ -50,14 +50,15 @@ export function openDb(path) {
             }
         },
         games(contestId) {
-            const rows = db.prepare(`SELECT g.uuid, g.start_time, g.end_time, r.seat, r.account_id, r.nickname, r.points
+            const rows = db.prepare(`SELECT g.uuid, g.start_time, g.end_time, r.seat, r.account_id, r.nickname, r.points, r.server_total_point
                 FROM games g JOIN results r ON r.uuid = g.uuid WHERE g.contest_id = ? ORDER BY g.end_time, g.uuid, r.seat`)
                 .all(contestId);
             const out = new Map();
             for (const row of rows) {
                 let g = out.get(row.uuid);
                 if (!g) out.set(row.uuid, g = { uuid: row.uuid, startTime: row.start_time, endTime: row.end_time, results: [] });
-                g.results.push({ seat: row.seat, accountId: row.account_id, nickname: row.nickname, points: row.points });
+                g.results.push({ seat: row.seat, accountId: row.account_id, nickname: row.nickname, points: row.points,
+                    serverTotalPoint: row.server_total_point });
             }
             return [...out.values()];
         },
