@@ -23,20 +23,24 @@
     <span id="count" class="muted"></span>
   </div>
   <p id="error" class="error" hidden></p>
+  <div class="scroll">
   <table id="board">
     <thead>
       <tr>
+        <th class="pin"><span class="sr">Pin</span></th>
         <th class="num">#</th>
         <th>Player</th>
         <th class="num" id="h-best">Best</th>
         <th class="num" id="h-current">Current</th>
+        <th id="h-scores">Scores</th>
         <th class="num" title="Score the next game needs to beat their best">Next to beat</th>
         <th class="num">Games</th>
       </tr>
     </thead>
     <tbody></tbody>
   </table>
-  <p class="muted small">Click a player to see their games. Scores are points / 1000 with uma, relative to return points.</p>
+  </div>
+  <p class="muted small">Click a player to see their games. Use ☆ to pin players to the top (saved in this browser). Scores are points / 1000 with uma, relative to return points.</p>
 </main>
 <script src="app.js"></script>
 </body>

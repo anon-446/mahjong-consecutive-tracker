@@ -6,6 +6,14 @@
     const tbody = document.querySelector('#board tbody');
     let data = null;
     const open = new Set(); // account ids whose details are shown
+    const PIN_KEY = 'pinnedPlayers';
+    let pinned = new Set();
+    try { pinned = new Set(JSON.parse(localStorage.getItem(PIN_KEY) || '[]')); } catch { /* no storage */ }
+    function togglePin(id) {
+        pinned.has(id) ? pinned.delete(id) : pinned.add(id);
+        try { localStorage.setItem(PIN_KEY, JSON.stringify([...pinned])); } catch { /* no storage */ }
+        render();
+    }
 
     // On GitHub Pages (<owner>.github.io/<repo>/) the standings come from the repo's `data`
     // branch, which the track workflow updates; anywhere else, from data.json beside the page.
@@ -69,20 +77,43 @@
         return box;
     }
 
+    // Each of the last N-1 game scores, oldest first.
+    function scoresCell(games) {
+        const td = el('td', { class: 'scores' });
+        if (!games.length) td.append(el('span', { class: 'muted', text: '–' }));
+        for (const g of games) td.append(el('span', { class: 'chip ' + signClass(g.score), text: fmt(g.score), title: ordinal(g.rank) + ', ' + g.points.toLocaleString() }));
+        return td;
+    }
+
+    function pinCell(p) {
+        const on = pinned.has(p.accountId);
+        const b = el('button', { type: 'button', class: 'pinbtn' + (on ? ' on' : ''), 'aria-pressed': String(on),
+            'aria-label': (on ? 'Unpin ' : 'Pin ') + p.nickname, title: on ? 'Unpin' : 'Pin to top', text: on ? '★' : '☆' });
+        b.addEventListener('click', e => { e.stopPropagation(); togglePin(p.accountId); });
+        return el('td', { class: 'pin' }, b);
+    }
+
     function render() {
         if (!data) return;
         const n = data.scoring.streakLength;
         const q = $('filter').value.trim().toLowerCase();
         tbody.replaceChildren();
         let shown = 0;
-        data.players.forEach((p, i) => {
-            if (q && !p.nickname.toLowerCase().includes(q)) return;
+        const ranked = data.players.map((p, i) => ({ p, rank: p.best ? i + 1 : null }));
+        // Pinned players stay on top whatever the filter; the rest follow, filtered.
+        const top = ranked.filter(x => pinned.has(x.p.accountId));
+        const rest = ranked.filter(x => !pinned.has(x.p.accountId) && (!q || x.p.nickname.toLowerCase().includes(q)));
+        [...top, ...rest].forEach(({ p, rank }, k) => {
             shown++;
-            const row = el('tr', { class: 'player' + (open.has(p.accountId) ? ' open' : '') },
-                el('td', { class: 'num muted', text: p.best ? String(i + 1) : '' }),
+            const cls = 'player' + (open.has(p.accountId) ? ' open' : '') + (pinned.has(p.accountId) ? ' pinned' : '') +
+                (top.length && k === top.length - 1 && rest.length ? ' last-pinned' : '');
+            const row = el('tr', { class: cls },
+                pinCell(p),
+                el('td', { class: 'num muted', text: rank ? String(rank) : '' }),
                 el('td', { text: p.nickname }),
                 scoreCell(p.best && p.best.total),
                 scoreCell(p.current.games.length ? p.current.total : null),
+                scoresCell(p.current.games),
                 scoreCell(p.neededToBeatBest),
                 el('td', { class: 'num', text: String(p.gamesPlayed) }));
             row.addEventListener('click', () => {
@@ -91,14 +122,14 @@
             });
             tbody.append(row);
             if (open.has(p.accountId)) {
-                const td = el('td', { colspan: '6' });
+                const td = el('td', { colspan: '8' });
                 td.append(el('div', { class: 'windows' },
                     gamesTable(`Last ${n - 1} games`, p.current.total, p.current.games),
                     gamesTable(`Best ${n} in a row`, p.best ? p.best.total : 0, p.best ? p.best.games : [])));
                 tbody.append(el('tr', { class: 'detail' }, td));
             }
         });
-        $('count').textContent = `${shown} of ${data.players.length} players · ${data.gameCount} games`;
+        $('count').textContent = `${shown} of ${data.players.length} players · ${data.gameCount} games` + (top.length ? ` · ${top.length} pinned` : '');
     }
 
     async function load() {
@@ -118,6 +149,7 @@
                 (oka ? ` · oka ${oka}` : '');
             $('h-best').textContent = `Best ${s.streakLength}`;
             $('h-current').textContent = `Last ${s.streakLength - 1}`;
+            $('h-scores').textContent = `Last ${s.streakLength - 1} scores`;
             $('error').hidden = true;
             showUpdated();
             render();

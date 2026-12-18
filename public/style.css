@@ -43,3 +43,15 @@ tr.detail td { padding: 4px 10px 14px; }
   .hide-sm { display: none; }
   header, main { padding-left: 12px; padding-right: 12px; }
 }
+.scroll { overflow-x: auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+th.pin, td.pin { width: 1%; padding: 0 0 0 4px; }
+.pinbtn { border: none; background: none; padding: 0; width: 36px; height: 36px; font-size: 18px; line-height: 1;
+          color: var(--muted); border-radius: 6px; }
+.pinbtn.on { color: #d49a00; }
+.pinbtn:focus-visible { outline: 2px solid var(--accent); }
+tr.pinned { background: color-mix(in srgb, #d49a00 7%, transparent); }
+tr.last-pinned td { border-bottom: 2px solid var(--line); }
+td.scores { white-space: nowrap; }
+.chip { display: inline-block; min-width: 3.6em; margin-right: 4px; padding: 1px 6px; border-radius: 4px; text-align: right;
+        font-size: 13px; font-variant-numeric: tabular-nums; background: color-mix(in srgb, currentColor 10%, transparent); }
