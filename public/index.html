@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consecutive streaks</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="title">Consecutive streaks</h1>
+    <p id="rules" class="muted"></p>
+  </div>
+  <div class="status">
+    <span id="updated" class="muted">Loading…</span>
+    <button id="refresh" type="button">Refresh</button>
+  </div>
+</header>
+<main>
+  <div class="toolbar">
+    <input id="filter" type="search" placeholder="Filter players by name" autocomplete="off">
+    <span id="count" class="muted"></span>
+  </div>
+  <p id="error" class="error" hidden></p>
+  <table id="board">
+    <thead>
+      <tr>
+        <th class="num">#</th>
+        <th>Player</th>
+        <th class="num" id="h-best">Best</th>
+        <th class="num" id="h-current">Current</th>
+        <th class="num" title="Score the next game needs to beat their best">Next to beat</th>
+        <th class="num">Games</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <p class="muted small">Click a player to see their games. Scores are points / 1000 with uma, relative to return points.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

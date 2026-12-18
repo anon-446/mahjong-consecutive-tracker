@@ -1,0 +1,18 @@
+{
+  "name": "mahjong-consecutive-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Tracks a Mahjong Soul tournament and shows each player's best and current N-game streak.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/tracker.mjs",
+    "once": "node src/tracker.mjs --once",
+    "build": "node src/tracker.mjs --build",
+    "test": "node --test",
+    "serve": "node src/serve.mjs",
+    "demo": "node scripts/make-demo-data.mjs"
+  }
+}

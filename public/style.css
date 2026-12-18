@@ -1,0 +1,45 @@
+:root {
+  --bg: #f7f7f5; --panel: #fff; --text: #1d1d1b; --muted: #6b6b66; --line: #e3e3de;
+  --pos: #1a7f4b; --neg: #b3261e; --accent: #2f5bd3;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161615; --panel: #1f1f1d; --text: #ececea; --muted: #9a9a94; --line: #33332f;
+          --pos: #4cc38a; --neg: #ff7a70; --accent: #7d9cff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-end;
+         padding: 20px 24px 12px; max-width: 1000px; margin: 0 auto; }
+h1 { margin: 0; font-size: 22px; }
+p { margin: 4px 0; }
+main { max-width: 1000px; margin: 0 auto; padding: 0 24px 40px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.status { display: flex; gap: 10px; align-items: center; }
+button { font: inherit; padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+         color: var(--text); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .6; cursor: default; }
+.toolbar { display: flex; gap: 12px; align-items: center; margin: 8px 0 12px; }
+input[type=search] { flex: 1; max-width: 360px; font: inherit; padding: 7px 10px; border: 1px solid var(--line);
+                     border-radius: 6px; background: var(--panel); color: var(--text); }
+.error { color: var(--neg); }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+th { font-size: 13px; font-weight: 600; color: var(--muted); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.player { cursor: pointer; }
+tr.player:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+tr.player.open { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.pos { color: var(--pos); }
+.neg { color: var(--neg); }
+tr.detail td { padding: 4px 10px 14px; }
+.windows { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.windows h3 { font-size: 13px; margin: 8px 0 4px; color: var(--muted); font-weight: 600; }
+.windows table { border: none; }
+.windows td, .windows th { padding: 4px 6px; font-size: 13px; }
+@media (max-width: 600px) {
+  .hide-sm { display: none; }
+  header, main { padding-left: 12px; padding-right: 12px; }
+}

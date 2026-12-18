@@ -1,0 +1,12 @@
+{
+  "contestId": 635535,
+  "pollSeconds": 300,
+  "scoring": {
+    "streakLength": 5,
+    "uma": [15, 5, -5, -15],
+    "startingPoints": 25000,
+    "returnPoints": 25000
+  },
+  "dbPath": "data/tracker.sqlite",
+  "outFile": "public/data.json"
+}
