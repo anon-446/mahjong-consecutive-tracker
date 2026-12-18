@@ -18,15 +18,8 @@
     let list = [];       // tournaments, from tournaments.json (see common.js)
     let currentId = null;
 
-    // The tournament menu, shown only when there is more than one.
-    function showMenu() {
-        const sel = $('tournament');
-        sel.replaceChildren(...list.map(t => {
-            const o = el('option', { value: String(t.id), text: t.name || `Tournament ${t.id}` });
-            o.selected = t.id === currentId;
-            return o;
-        }));
-        $('tournament-box').hidden = list.length < 2;
+    // The tournament comes from the address (#t<id>), else the first one listed.
+    function showLinks() {
         $('about').href = 'about.html#t' + currentId;
     }
 
@@ -145,7 +138,20 @@
         try {
             list = await standings.index();
             currentId = standings.selectedId(list);
-            showMenu();
+            if (currentId == null) {
+                data = null;
+                tbody.replaceChildren();
+                $('title').textContent = 'Tournament not found';
+                $('rules').textContent = '';
+                $('count').textContent = '';
+                $('updated').textContent = '';
+                const msg = $('error');
+                msg.replaceChildren('This tournament isn\'t tracked here. ',
+                    el('a', { href: './', text: 'See all tournaments' }), '.');
+                msg.hidden = false;
+                return;
+            }
+            showLinks();
             data = await standings.load(list, currentId);
             const s = data.scoring;
             const name = data.contest.name || `Tournament ${data.contest.id}`;
@@ -170,7 +176,6 @@
     }
 
     $('refresh').addEventListener('click', load);
-    $('tournament').addEventListener('change', e => { location.hash = 't' + e.target.value; });
     addEventListener('hashchange', () => { open.clear(); load(); });
     $('filter').addEventListener('input', render);
     setInterval(showUpdated, 30000);

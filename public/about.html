@@ -12,12 +12,12 @@
     <h1>About this page</h1>
     <p class="muted" id="contest">How the leaderboard works</p>
   </div>
-  <div class="status"><a class="button" id="back" href="./">Back to the leaderboard</a></div>
+  <div class="status"><a class="button" id="back" href="tournament.html">Back to the leaderboard</a></div>
 </header>
 <main class="about">
   <section>
     <h2>What it shows</h2>
-    <p>This page follows Mahjong Soul tournaments; pick one with the menu at the top of the leaderboard when there is more than one. Every finished game in the tournament's game log is
+    <p>This page follows Mahjong Soul tournaments; the front page lists them, and each has its own leaderboard. Every finished game in the tournament's game log is
       saved, and for each player it works out the best total they have scored over
       <b class="n">5</b> games in a row, and how their most recent <b class="n1">4</b> games are going.</p>
     <p>"In a row" means consecutive games <em>for that player</em>, in the order they finished. Games
@@ -39,6 +39,7 @@
     <p class="muted small">Example game; the four scores always add up to 0. If two players finish on the same points,
       the one who started closer to East gets the higher place, as in Mahjong Soul. Points can go below zero in
       tournaments without bust-outs.</p>
+    <p id="varies" class="muted" hidden>Rules vary by tournament: these are the first tournament's. Open About from a tournament's page to see its own.</p>
     <p id="source">The starting points, return points and uma are read from the tournament's own settings in Mahjong Soul.</p>
   </section>
 

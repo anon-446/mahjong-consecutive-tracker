@@ -34,6 +34,10 @@ test('two tournaments in one database get separate standings and an index', () =
 
     const list = read(join(cfg.outDir, 'tournaments.json')).tournaments;
     assert.deepEqual(list.map(t => [t.id, t.name, t.streakLength, t.file]), [[5, 'Five', 5, 'data/5.json'], [7, '', 2, 'data/7.json']]);
+    // the front page's card details
+    assert.deepEqual(list[0].uma, [15, 5, -5, -15]);
+    assert.equal(list[0].lastGameAt, 200);
+    assert.equal(list[1].leader, null); // nobody has 2 games yet
 
     const five = read(join(cfg.outDir, 'data', '5.json'));
     assert.equal(five.rulesSource, 'mahjongsoul');

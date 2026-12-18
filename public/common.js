@@ -1,6 +1,6 @@
 'use strict';
 // Shared by the leaderboard and the About page: where the standings files are, and which
-// tournament is selected (the URL's #t<id>, else the first in config.json).
+// tournament is selected (the address's #t<id>, else the first in config.json).
 window.standings = (() => {
     // On GitHub Pages (<owner>.github.io/<repo>/) the files come from the repo's `data` branch,
     // which the track workflow updates; anywhere else, from beside the page.
@@ -17,27 +17,20 @@ window.standings = (() => {
         return r.json();
     }
 
-    // The list of tournaments. Before the tracker first wrote tournaments.json there was a
-    // single data.json; read that as a list of one.
+    // The list of tournaments, in config order.
     async function index() {
-        try {
-            return (await getJson('tournaments.json')).tournaments;
-        } catch (err) {
-            if (err.status !== 404) throw err;
-            const old = await getJson('data.json');
-            return [{ id: old.contest.id, name: old.contest.name, streakLength: old.scoring.streakLength, legacy: old }];
-        }
+        return (await getJson('tournaments.json')).tournaments;
     }
 
+    // The tournament in the address (#t<id>); with none, the first. Null if it isn't listed.
     function selectedId(list) {
         const m = location.hash.match(/^#t(\d+)$/);
-        const id = m ? Number(m[1]) : null;
-        return list.some(t => t.id === id) ? id : list[0] && list[0].id;
+        const id = m ? Number(m[1]) : list[0] && list[0].id;
+        return list.some(t => t.id === id) ? id : null;
     }
 
     async function load(list, id) {
-        const t = list.find(x => x.id === id);
-        return t.legacy || getJson(t.file);
+        return getJson(list.find(x => x.id === id).file);
     }
 
     return { index, selectedId, load };

@@ -31,8 +31,9 @@ npm test
 ```
 
 New games go to `data/tracker.sqlite`. Standings go to `public/tournaments.json` (the list of
-tournaments) and `public/data/<id>.json` (one per tournament). `npm run serve` shows the page at
-http://localhost:8080/; add `#t<id>` to the address to open a given tournament.
+tournaments) and `public/data/<id>.json` (one per tournament). `npm run serve` shows the site at
+http://localhost:8080/: the front page lists the tournaments, each leaderboard is
+`tournament.html#t<id>`, and `about.html` explains the scoring.
 
 ## Settings (`config.json`)
 

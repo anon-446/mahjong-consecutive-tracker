@@ -57,8 +57,13 @@
     async function start() {
         try {
             const list = await standings.index();
+            // with no tournament in the address, the first one's rules serve as the example
             const id = standings.selectedId(list);
-            document.getElementById('back').href = './#t' + id;
+            if (id == null) return;
+            const back = document.getElementById('back');
+            back.href = location.hash ? 'tournament.html#t' + id : './';
+            back.textContent = location.hash ? 'Back to the leaderboard' : 'All tournaments';
+            document.getElementById('varies').hidden = location.hash !== '' || list.length < 2;
             fill(await standings.load(list, id));
         } catch { /* keep the default numbers written in the page */ }
     }
