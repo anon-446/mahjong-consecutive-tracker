@@ -47,6 +47,24 @@ Score per game = (final points - returnPoints) / 1000 + uma (+ oka for 1st). Tie
 go to the earlier seat, as in Mahjong Soul. Scoring is worked out from raw points each time,
 so changing these settings and running `npm run build` re-scores every stored game.
 
+## Deploy (GitHub Actions + GitHub Pages, free for public repos)
+
+- `.github/workflows/track.yml` runs every 5 minutes (GitHub may start it a few minutes late).
+  It restores `tracker.sqlite` from the `data` branch, fetches new games, and force-pushes
+  `tracker.sqlite` and `data.json` back to `data` as a single commit.
+- `.github/workflows/pages.yml` publishes `public/` to GitHub Pages when it changes on `main`.
+  On `<owner>.github.io/<repo>/` the page reads `data.json` from the `data` branch.
+
+One-time setup on GitHub:
+
+1. Settings > Secrets and variables > Actions: add `MJS_ACCESS_TOKEN` and `MJS_LOGIN_TYPE`
+   with the values from `mjsoul.env`.
+2. Settings > Pages: set Source to "GitHub Actions".
+3. Actions tab: run "track" once by hand, then "pages".
+
+If the token expires, the track runs fail (GitHub emails the repo owner). Save a new token
+and update the `MJS_ACCESS_TOKEN` secret.
+
 ## Credits
 
 `vendor/mjs2tenhou.cjs` is from `mahjong-review/mjsoul-to-tenhou`, which adapts

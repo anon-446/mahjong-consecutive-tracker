@@ -7,6 +7,15 @@
     let data = null;
     const open = new Set(); // account ids whose details are shown
 
+    // On GitHub Pages (<owner>.github.io/<repo>/) the standings come from the repo's `data`
+    // branch, which the track workflow updates; anywhere else, from data.json beside the page.
+    function dataUrl() {
+        const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+        const repo = location.pathname.split('/')[1];
+        if (m && repo) return `https://raw.githubusercontent.com/${m[1]}/${repo}/data/data.json`;
+        return 'data.json';
+    }
+
     const fmt = n => (n > 0 ? '+' : '') + n.toFixed(1);
     const signClass = n => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
     const ordinal = r => r + (['st', 'nd', 'rd'][r - 1] || 'th');
@@ -97,7 +106,7 @@
         btn.disabled = true;
         btn.textContent = 'Refreshing…';
         try {
-            const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+            const r = await fetch(dataUrl() + '?t=' + Date.now(), { cache: 'no-store' });
             if (!r.ok) throw new Error('HTTP ' + r.status);
             data = await r.json();
             const s = data.scoring;
