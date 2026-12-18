@@ -1,0 +1,14 @@
+# Diagnostic: shows whether GitHub starts scheduled runs on this repo at all. It only prints a
+# line (no secrets, no deploy). Remove once scheduled runs of `track` are seen.
+name: heartbeat
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: echo "scheduled run at $(date -u +%H:%M:%S) for cron '${{ github.event.schedule }}'"
