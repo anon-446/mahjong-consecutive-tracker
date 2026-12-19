@@ -1,17 +1,17 @@
-# Every 5 minutes: fetch new tournament games, save the database and standings to the `data`
+# Each run: fetch new tournament games, save the database and standings to the `data`
 # branch (a single force-pushed commit, so history stays small), and deploy the site to GitHub
 # Pages with the fresh standings in it. Deploying the data with the site, rather than having the
 # page read it from raw.githubusercontent.com (cached for 5 minutes), means a run shows at once.
 # Needs repo secrets MJS_ACCESS_TOKEN and MJS_LOGIN_TYPE (from mjsoul.env).
+#
+# There is no `schedule:` trigger: GitHub started scheduled runs only now and then. An external
+# cron (cron-job.org) starts the workflow every 5 minutes through workflow_dispatch instead.
 name: track
 on:
-  schedule:
-    # every 5 minutes, off the busy :00/:05 marks; GitHub still starts scheduled runs late at times
-    - cron: '2-59/5 * * * *'
   push:
     branches: [main]   # a config, code or page change applies right away
     paths: ['config.json', 'src/**', 'public/**', '.github/workflows/track.yml']
-  workflow_dispatch:
+  workflow_dispatch:   # every 5 minutes from cron-job.org, or by hand from the Actions tab
 permissions:
   contents: write
   pages: write
