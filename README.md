@@ -70,8 +70,8 @@ settings, so `npm run build` re-scores every stored game.
 
 ## Deploy (GitHub Actions + GitHub Pages)
 
-`.github/workflows/track.yml` runs every 5 minutes (GitHub may start it a few minutes late), and
-on every push to `main` that changes `config.json`, `src/` or `public/`. It restores
+`.github/workflows/track.yml` runs whenever cron-job.org starts it (every 5 minutes, see below),
+and on every push to `main` that changes `config.json`, `src/` or `public/`. It restores
 `tracker.sqlite` from the `data` branch, fetches new games for every tournament, force-pushes
 `tracker.sqlite`, `tournaments.json` and `data/<id>.json` back to `data` as a single commit,
 and deploys `public/` with those standings to GitHub Pages, so a run shows on the site at once.
@@ -88,6 +88,15 @@ One-time setup on GitHub:
    with the values from `mjsoul.env`.
 2. Settings > Pages: set Source to "GitHub Actions".
 3. Actions tab: run "track" once by hand.
+4. Start it every 5 minutes from cron-job.org. GitHub's own `schedule:` trigger started runs only
+   now and then, so the workflow doesn't use it.
+   - Token: Settings > Developer settings > Fine-grained tokens. Repository access "Only select
+     repositories" (this one), then Add permissions > Actions > **Read and write**.
+   - Job: URL `https://api.github.com/repos/anon-446/mahjong-consecutive-tracker/actions/workflows/track.yml/dispatches`,
+     schedule `4,9,14,19,24,29,34,39,44,49,54,59 * * * *`, method POST, body `{"ref":"main"}`,
+     headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`,
+     `X-GitHub-Api-Version: 2022-11-28`. A good call returns 204. Turn on failure emails so an
+     expired token shows up.
 
 If the token expires, the track runs fail (GitHub emails the repo owner). Save a new token
 and update the `MJS_ACCESS_TOKEN` secret.
