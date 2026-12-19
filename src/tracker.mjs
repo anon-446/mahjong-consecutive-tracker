@@ -4,17 +4,11 @@
 //   node src/tracker.mjs           run forever
 //   node src/tracker.mjs --once    check once and exit
 //   node src/tracker.mjs --build   only rewrite the standings from the database (no login)
-//
-// With PUBLISH_REPO and PUBLISH_TOKEN set (as in the Docker image), each successful check also
-// saves the database and standings to the repo's data branch and asks for a site deploy, and a
-// fresh disk starts from the database on that branch. See src/publish.mjs.
-import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.mjs';
 import { openDb } from './db.mjs';
 import { writeStandings } from './output.mjs';
-import { dataFiles, publish, restoreDb } from './publish.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const cfg = loadConfig(root);
@@ -27,31 +21,7 @@ if (!cfg.tournaments.length) {
     console.error('List the tournament IDs shown in the game under "tournaments" in config.json (or set CONTEST_ID).');
     process.exit(2);
 }
-const publishing = cfg.publish && !args.has('--build');
-if (publishing && !existsSync(cfg.dbPath)) {
-    let found;
-    try {
-        found = await restoreDb(cfg.publish, cfg.dbPath);
-    } catch (err) {
-        log('Could not read the database from GitHub:', err.message); // exit and let the host restart us
-        process.exit(1);
-    }
-    log(found ? `Restored the database from ${cfg.publish.repo}@${cfg.publish.branch}.`
-        : `No database on ${cfg.publish.repo}@${cfg.publish.branch} yet; starting a new one.`);
-}
 const db = openDb(cfg.dbPath);
-
-// Save the database and standings to GitHub; a failure is logged and retried next check.
-async function publishNow() {
-    const snap = cfg.dbPath + '.snapshot';
-    try {
-        db.snapshot(snap);
-        const sha = await publish(cfg.publish, dataFiles(snap, cfg.outDir), `Standings ${new Date().toISOString().slice(0, 16)}Z`);
-        log(`Published standings to ${cfg.publish.repo}@${cfg.publish.branch} (${sha.slice(0, 7)}).`);
-    } catch (err) {
-        log('Publish failed:', err.message);
-    }
-}
 
 function report(index, all) {
     for (const t of index) {
@@ -155,7 +125,6 @@ for (;;) {
         report(index, added || first);
         if (added || first) log(`${added} new game(s) in all.`);
         first = false;
-        if (publishing) await publishNow();
     } catch (err) {
         failures++;
         log('Check failed:', err.message);
