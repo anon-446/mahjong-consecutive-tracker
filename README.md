@@ -92,6 +92,46 @@ One-time setup on GitHub:
 If the token expires, the track runs fail (GitHub emails the repo owner). Save a new token
 and update the `MJS_ACCESS_TOKEN` secret.
 
+## Run in Docker
+
+The `Dockerfile` packages the tracker as one small image (Node 22, no packages) that runs the
+5-minute loop itself, so it doesn't depend on GitHub's scheduler. It works on any host that runs
+containers; the site stays on GitHub Pages.
+
+```powershell
+docker build -t mahjong-tracker .
+docker run -d --name tracker --restart unless-stopped -v tracker-data:/data --env-file tracker.env mahjong-tracker
+```
+
+`tracker.env` (git-ignored like `mjsoul.env`; Docker reads values literally, so no quotes):
+
+```
+MJS_LOGIN_TYPE=...
+MJS_ACCESS_TOKEN=...
+PUBLISH_REPO=anon-446/mahjong-consecutive-tracker
+PUBLISH_TOKEN=github_pat_...
+PUBLISH_AUTHOR_NAME=tracker
+PUBLISH_AUTHOR_EMAIL=tracker@invalid
+```
+
+- The database lives in the `/data` volume. On a fresh volume the image starts from the
+  `tracker.sqlite` on the `data` branch, so it also works on hosts whose disk is wiped on restart.
+- After each successful check it replaces the `data` branch with the new database and standings
+  (one commit, as the workflow does) and sends a `standings` dispatch, which runs the track
+  workflow to deploy the site with them.
+- `PUBLISH_TOKEN` is a fine-grained token (GitHub > Settings > Developer settings): only this
+  repository, permission **Contents: Read and write**, nothing else. `PUBLISH_AUTHOR_*` set who
+  the data commits are by. Leave the `PUBLISH_` lines out to run without GitHub; the standings are
+  then only written to `/data/public`.
+- Other settings come from `config.json` in the image (rebuild after changing it), or from
+  `CONTEST_ID`, `STREAK_N` and `POLL_SECONDS` in the env file.
+
+**Switching from Actions to the container.** Only one of them may fetch, because Mahjong Soul
+allows one session per account. Once the container is running, add the repo variable
+`FETCH_IN_ACTIONS` = `false` (Settings > Secrets and variables > Actions > Variables). Scheduled
+runs then do nothing, and pushes and dispatches only deploy the site. Delete the variable to go
+back.
+
 ## Credits
 
 The Mahjong Soul protocol code (`src/proto.mjs`) is adapted from `mahjong-review/mjsoul-to-tenhou`.

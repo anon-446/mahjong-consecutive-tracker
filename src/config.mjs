@@ -1,6 +1,7 @@
 // Settings: config.json (safe to commit) plus secrets from mjsoul.env / .env / the environment.
 import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { publishConfig } from './publish.mjs';
 
 export function readEnvFile(file) {
     const env = {};
@@ -65,7 +66,8 @@ export function loadConfig(root) {
         routeId: env.MJS_ROUTE_ID || 'en-2',
         tournaments: normalizeTournaments(cfg, envIds),
         pollSeconds: Number(env.POLL_SECONDS || cfg.pollSeconds || 300),
-        dbPath: resolve(root, cfg.dbPath || 'data/tracker.sqlite'),
-        outDir: resolve(root, cfg.outDir || 'public'),
+        dbPath: resolve(root, env.DB_PATH || cfg.dbPath || 'data/tracker.sqlite'),
+        outDir: resolve(root, env.OUT_DIR || cfg.outDir || 'public'),
+        publish: publishConfig(env), // null unless PUBLISH_REPO and PUBLISH_TOKEN are set
     };
 }

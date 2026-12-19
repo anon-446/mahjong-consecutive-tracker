@@ -1,6 +1,6 @@
 // SQLite storage, using Node's built-in node:sqlite (Node 22.13+; no packages).
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 export function openDb(path) {
@@ -64,6 +64,11 @@ export function openDb(path) {
         },
         meta: key => getMeta.get(key)?.value ?? null,
         setMeta: (key, value) => setMeta.run(key, String(value)),
+        // a consistent copy of the whole database in one file (the live one keeps a WAL beside it)
+        snapshot(path) {
+            rmSync(path, { force: true });
+            db.prepare('VACUUM INTO ?').run(path);
+        },
         close: () => db.close(),
     };
 }

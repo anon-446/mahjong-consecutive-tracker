@@ -3,6 +3,11 @@
 # Pages with the fresh standings in it. Deploying the data with the site, rather than having the
 # page read it from raw.githubusercontent.com (cached for 5 minutes), means a run shows at once.
 # Needs repo secrets MJS_ACCESS_TOKEN and MJS_LOGIN_TYPE (from mjsoul.env).
+#
+# When the Docker image does the fetching instead, set the repo variable FETCH_IN_ACTIONS to
+# false: scheduled runs then do nothing, and the image's `standings` dispatch (sent after each of
+# its checks) deploys the site with what it saved to the data branch. Only one of the two may
+# fetch, because Mahjong Soul allows one session per account.
 name: track
 on:
   schedule:
@@ -12,6 +17,8 @@ on:
     branches: [main]   # a config, code or page change applies right away
     paths: ['config.json', 'src/**', 'public/**', '.github/workflows/track.yml']
   workflow_dispatch:
+  repository_dispatch:
+    types: [standings]   # sent by the Docker image after it updates the data branch
 permissions:
   contents: write
   pages: write
@@ -21,6 +28,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   track:
+    if: github.event_name != 'schedule' || vars.FETCH_IN_ACTIONS != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -42,6 +50,7 @@ jobs:
           fi
       - name: Fetch new games
         id: fetch
+        if: github.event_name != 'repository_dispatch' && vars.FETCH_IN_ACTIONS != 'false'
         continue-on-error: true
         env:
           MJS_ACCESS_TOKEN: ${{ secrets.MJS_ACCESS_TOKEN }}
@@ -69,5 +78,5 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
       - name: Fail the run if the fetch failed (GitHub emails the repo owner)
-        if: steps.fetch.outcome != 'success'
+        if: steps.fetch.outcome == 'failure'
         run: exit 1
