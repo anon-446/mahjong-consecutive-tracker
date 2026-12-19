@@ -70,7 +70,22 @@ test('a scoring override in config.json wins over the rules and the server score
 
 test('the old single contestId config still works', () => {
     const [t] = normalizeTournaments({ contestId: 635535, scoring: { streakLength: 4, returnPoints: 30000 } });
-    assert.deepEqual(t, { id: 635535, streakLength: 4, overrides: { returnPoints: 30000 } });
+    assert.deepEqual(t, { id: 635535, streakLength: null, defaultStreak: 4, overrides: { returnPoints: 30000 } });
+});
+
+test("a tournament's own best-N-in-a-row rule sets N unless config.json sets one for it", () => {
+    const { db, cfg } = setup({ tournaments: [5, { id: 7, streakLength: 4 }, 9], streakLength: 5 });
+    const rules = { players: 4, uma: [15, 5, -5, -15], startingPoints: 25000, returnPoints: 25000, rankRule: 13, streakLength: 3 };
+    db.setMeta('rules:5', JSON.stringify(rules));
+    db.setMeta('rules:7', JSON.stringify(rules));
+    writeStandings(db, cfg);
+    const list = read(join(cfg.outDir, 'tournaments.json')).tournaments;
+    assert.deepEqual(list.map(t => [t.id, t.streakLength]), [[5, 3], [7, 4], [9, 5]]);
+    const five = read(join(cfg.outDir, 'data', '5.json'));
+    assert.equal(five.scoring.streakLength, 3);
+    assert.equal(five.scoring.rankRule, undefined);
+    assert.equal(five.rulesSource, 'mahjongsoul');
+    db.close();
 });
 
 test('each tournament shows its own last check time; one never checked shows none', () => {

@@ -170,7 +170,23 @@ export function toGame(rec) {
     return { uuid: rec.uuid, startTime: rec.start_time, endTime: rec.end_time, results };
 }
 
-// CustomizedContestDetail -> { players, uma, startingPoints, returnPoints }.
+// CustomizedContestDetail.rank_rule -> how the tournament ranks players, as the game's own
+// client reads it (EMatchSortwayServerId / convertIndexToSortway in code.js):
+//   0 none; 1, 2, 102..110 total of the last 3, 5, 2..10 games;
+//   12..15, 206..210 best total of 2..5, 6..10 games in a row; 301 team total.
+export function rankRuleInfo(rankRule) {
+    const v = Number(rankRule) || 0;
+    if (v === 1) return { kind: 'recent', games: 3 };
+    if (v === 2) return { kind: 'recent', games: 5 };
+    if (v >= 102 && v <= 110) return { kind: 'recent', games: v - 100 };
+    if (v >= 12 && v <= 15) return { kind: 'series', games: v - 10 };
+    if (v >= 206 && v <= 210) return { kind: 'series', games: v - 200 };
+    if (v === 301) return { kind: 'team', games: 0 };
+    return { kind: 'none', games: 0 };
+}
+
+// CustomizedContestDetail -> { players, uma, startingPoints, returnPoints, rankRule?, streakLength? }.
+// streakLength is set when the tournament ranks by best N games in a row.
 // GameDetailRule: init_point = starting points; jingsuanyuandian = the points scores are measured
 // from (return points: oka is the difference x players, paid to 1st); shunweima_2..4 = uma for
 // 2nd..4th in thousands, 1st getting the rest. fandian is the points 1st needs to end the game,
@@ -184,5 +200,11 @@ export function rulesFromDetail(detail) {
     const returnPoints = r.jingsuanyuandian || startingPoints;
     const lower = [r.shunweima_2, r.shunweima_3, r.shunweima_4].slice(0, players - 1).map(v => Number(v) || 0);
     const first = -lower.reduce((a, b) => a + b, 0);
-    return { players, uma: [first, ...lower], startingPoints, returnPoints };
+    const rules = { players, uma: [first, ...lower], startingPoints, returnPoints };
+    if (detail.rank_rule) {
+        rules.rankRule = detail.rank_rule;
+        const rank = rankRuleInfo(detail.rank_rule);
+        if (rank.kind === 'series') rules.streakLength = rank.games;
+    }
+    return rules;
 }

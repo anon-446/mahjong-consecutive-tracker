@@ -44,7 +44,7 @@ export function writeStandings(db, cfg) {
         };
         writeJson(join(cfg.outDir, 'data', t.id + '.json'), data);
         const lead = data.players[0] && data.players[0].best ? data.players[0] : null;
-        index.push({ id: t.id, name: data.contest.name, streakLength: t.streakLength, gameCount: data.gameCount,
+        index.push({ id: t.id, name: data.contest.name, streakLength: scoring.streakLength, gameCount: data.gameCount,
             players: data.players.length, updatedAt,
             uma: scoring.uma, startingPoints: scoring.startingPoints, returnPoints: scoring.returnPoints,
             lastGameAt: games.length ? games[games.length - 1].endTime : null,

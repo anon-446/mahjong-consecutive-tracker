@@ -76,6 +76,24 @@ test('rules come from the tournament settings', async () => {
     assert.equal(rulesFromDetail({}), null);
 });
 
+test('the ranking rule gives N for best N games in a row', async () => {
+    const { rulesFromDetail, rankRuleInfo } = await import('../src/mjsoul.mjs');
+    assert.deepEqual(rankRuleInfo(13), { kind: 'series', games: 3 });
+    assert.deepEqual(rankRuleInfo(15), { kind: 'series', games: 5 });
+    assert.deepEqual(rankRuleInfo(208), { kind: 'series', games: 8 });
+    assert.deepEqual(rankRuleInfo(2), { kind: 'recent', games: 5 });
+    assert.deepEqual(rankRuleInfo(107), { kind: 'recent', games: 7 });
+    assert.deepEqual(rankRuleInfo(0), { kind: 'none', games: 0 });
+    const mode = { mode: 2, detail_rule: { init_point: 25000, jingsuanyuandian: 25000, shunweima_2: 5, shunweima_3: -5, shunweima_4: -15 } };
+    const series = rulesFromDetail({ rank_rule: 13, game_mode: mode });
+    assert.equal(series.rankRule, 13);
+    assert.equal(series.streakLength, 3);
+    // last N games is not N in a row: N stays with config.json
+    const recent = rulesFromDetail({ rank_rule: 2, game_mode: mode });
+    assert.equal(recent.rankRule, 2);
+    assert.equal(recent.streakLength, undefined);
+});
+
 test('scoreCheck counts results that differ from the server', async () => {
     const { scoreCheck } = await import('../src/scoring.mjs');
     const g = game(1, [40000, 30000, 20000, 10000]);

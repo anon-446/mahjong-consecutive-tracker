@@ -51,7 +51,7 @@ http://localhost:8080/: the front page lists the tournaments, each leaderboard i
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `tournaments` | | Tournament IDs shown in the game, in the order of the page's menu. An entry is an ID, or an object with `id` and optional `streakLength` and `scoring`. |
-| `streakLength` | 5 | N in "consecutive N", for tournaments that don't set their own |
+| `streakLength` | 5 | N in "consecutive N", for tournaments that set none in config.json and whose Mahjong Soul ranking rule isn't "best N games in a row" (that rule's N is used automatically) |
 | `pollSeconds` | 300 | How often `npm start` checks for finished games |
 | `scoring` (per tournament, or top level for all) | from Mahjong Soul | Overrides: `uma` (by placement, in thousands), `startingPoints`, `returnPoints` |
 

@@ -24,6 +24,8 @@ export const DEFAULT_SCORING = {
 //   { "tournaments": [ 635535, { "id": 123456, "streakLength": 6, "scoring": { "uma": [20, 10, -10, -20] } } ] }
 // A tournament is an ID, or an object with optional streakLength and scoring overrides
 // (uma, startingPoints, returnPoints), which win over the rules read from Mahjong Soul.
+// Without its own streakLength a tournament uses the N from its ranking rule ("best N in a
+// row") once that has been read, and the top-level streakLength until then.
 // The older form { "contestId": 635535, "scoring": {...} } still works.
 export function normalizeTournaments(cfg, envIds) {
     const shared = { ...(cfg.scoring || {}) };
@@ -36,18 +38,22 @@ export function normalizeTournaments(cfg, envIds) {
         if (!(id > 0)) throw new Error('Each tournament needs a numeric id: ' + JSON.stringify(t));
         if (seen.has(id)) throw new Error(`Tournament ${id} is listed twice.`);
         seen.add(id);
-        const streakLength = Number(t.streakLength ?? (t.scoring && t.scoring.streakLength) ?? sharedN);
-        if (!(streakLength >= 1)) throw new Error(`streakLength for tournament ${id} must be 1 or more`);
+        const own = t.streakLength ?? (t.scoring && t.scoring.streakLength);
+        const streakLength = own == null ? null : Number(own);
+        const defaultStreak = Number(sharedN);
+        for (const n of [streakLength ?? 1, defaultStreak])
+            if (!(n >= 1)) throw new Error(`streakLength for tournament ${id} must be 1 or more`);
         const overrides = { ...shared, ...(t.scoring || {}) };
         delete overrides.streakLength;
-        return { id, streakLength, overrides };
+        return { id, streakLength, defaultStreak, overrides };
     });
 }
 
 // Scoring for one tournament: defaults <- rules from Mahjong Soul <- config overrides.
 export function tournamentScoring(t, rules) {
-    const { players, ...fromServer } = rules || {};
-    return { ...DEFAULT_SCORING, ...fromServer, ...t.overrides, streakLength: t.streakLength };
+    const { players, rankRule, streakLength: serverN, ...fromServer } = rules || {};
+    const streakLength = t.streakLength ?? serverN ?? t.defaultStreak ?? DEFAULT_SCORING.streakLength;
+    return { ...DEFAULT_SCORING, ...fromServer, ...t.overrides, streakLength };
 }
 
 export function loadConfig(root) {

@@ -58,7 +58,8 @@ async function contestInfo(id) {
     if (rules) {
         db.setMeta('rules:' + id, JSON.stringify(rules));
         log(`Tournament ${id}: ${c.name || '(no name)'}; ${rules.players} players, start ${rules.startingPoints}, ` +
-            `return ${rules.returnPoints}, uma ${rules.uma.join('/')}`);
+            `return ${rules.returnPoints}, uma ${rules.uma.join('/')}, ranking rule ${rules.rankRule || 0}` +
+            (rules.streakLength ? ` (best ${rules.streakLength} in a row)` : ''));
     } else {
         log(`Tournament ${id}: ${c.name || '(no name)'}; no rules in its settings, using defaults.`);
     }
