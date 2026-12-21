@@ -1,6 +1,6 @@
 'use strict';
 // Shows the view named by the address: #t<id> is a tournament's leaderboard, #t<id>/about explains
-// its scoring, #about explains scoring in general, and anything else is the list of tournaments.
+// its columns, #about does so with the first tournament's numbers, and anything else is the list of tournaments.
 (() => {
     const box = name => document.getElementById('view-' + name);
     const scrolls = new Map(); // address -> how far down it was when left
