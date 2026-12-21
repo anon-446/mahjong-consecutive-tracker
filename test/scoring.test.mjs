@@ -102,3 +102,13 @@ test('scoreCheck counts results that differ from the server', async () => {
     g.results[0].serverTotalPoint = 50000;
     assert.equal(scoreCheck([g], S).mismatches, 1);
 });
+
+test('the rules shown on About are read from the tournament settings', async () => {
+    const { gameRulesFromDetail } = await import('../src/mjsoul.mjs');
+    const detail_rule = { fandian: 30000, can_jifei: true, dora_count: 3, shiduan: 1, fanfu: 2, time_fixed: 5, time_add: 20 };
+    assert.deepEqual(gameRulesFromDetail({ game_mode: { mode: 2, detail_rule } }), { length: 'South', targetPoints: 30000,
+        bust: true, redFives: 3, openTanyao: true, minHan: 2, headBump: false, tripleRonAborts: false, thinkingTime: [5, 20] });
+    const none = gameRulesFromDetail({ game_mode: { mode: 11, detail_rule: {} } }); // left out = off
+    assert.deepEqual([none.length, none.bust, none.openTanyao, none.minHan], ['East', false, false, 1]);
+    assert.equal(gameRulesFromDetail({}), null);
+});

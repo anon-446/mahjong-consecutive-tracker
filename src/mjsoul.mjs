@@ -134,7 +134,9 @@ export class MjsClient {
         const res = check(await this.conn.call('enterCustomizedContest', 'ReqEnterCustomizedContest',
             'ResEnterCustomizedContest', { unique_id: uniqueId, lang: 'en' }), 'Tournament rules');
         try { await this.conn.call('leaveCustomizedContest', 'ReqCommon', 'ResCommon', {}); } catch { /* not needed */ }
-        return rulesFromDetail(res.detail_info);
+        const rules = rulesFromDetail(res.detail_info);
+        if (rules) this.log('Tournament settings: ' + JSON.stringify({ mode: res.detail_info.game_mode.mode, ...res.detail_info.game_mode.detail_rule }));
+        return rules && { ...rules, game: gameRulesFromDetail(res.detail_info) };
     }
 
     // One page of finished games, newest first. Returns { nextIndex, games }.
@@ -183,6 +185,28 @@ export function rankRuleInfo(rankRule) {
     if (v >= 206 && v <= 210) return { kind: 'series', games: v - 200 };
     if (v === 301) return { kind: 'team', games: 0 };
     return { kind: 'none', games: 0 };
+}
+
+// CustomizedContestDetail -> the rules that don't affect the score calculation, for the About page.
+// A setting the server leaves out is 0 or off, as in proto3. GameDetailRule: fandian = points 1st
+// needs for the game to end; can_jifei = the game ends when someone drops below 0; dora_count = red
+// fives; shiduan = open tanyao; fanfu = minimum han; have_toutiao = head bump (only the first
+// player in turn order wins); have_sanjiahele = a triple ron aborts the hand.
+export function gameRulesFromDetail(detail) {
+    const mode = detail && detail.game_mode;
+    const r = mode && mode.detail_rule;
+    if (!r) return null;
+    return {
+        length: { 1: 'East', 2: 'South' }[mode.mode % 10] || null,
+        targetPoints: r.fandian || 0,
+        bust: !!r.can_jifei,
+        redFives: r.dora_count || 0,
+        openTanyao: !!r.shiduan,
+        minHan: r.fanfu || 1,
+        headBump: !!r.have_toutiao,
+        tripleRonAborts: !!r.have_sanjiahele,
+        thinkingTime: [r.time_fixed || 0, r.time_add || 0], // seconds per turn, extra per hand
+    };
 }
 
 // CustomizedContestDetail -> { players, uma, startingPoints, returnPoints, rankRule?, streakLength? }.

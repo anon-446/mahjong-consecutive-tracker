@@ -22,5 +22,8 @@ for (let i = 0; i < 60; i++) {
         results: seats.map((a, seat) => ({ seat, accountId: a + 1, nickname: names[a], points: pts[seat] })) });
 }
 db.setMeta('contestName:1', 'Demo tournament');
+db.setMeta('rules:1', JSON.stringify({ players: 4, uma: [15, 5, -5, -15], startingPoints: 25000, returnPoints: 25000,
+    rankRule: 15, streakLength: 5, game: { length: 'South', targetPoints: 30000, bust: false, redFives: 3, openTanyao: true,
+        minHan: 1, headBump: false, tripleRonAborts: false, thinkingTime: [5, 20] } }));
 const [t] = writeStandings(db, { tournaments: normalizeTournaments({ tournaments: [1] }), outDir: join(root, 'public') });
 console.error(`Wrote demo data: ${t.gameCount} games, ${t.players} players.`);

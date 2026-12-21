@@ -5,6 +5,7 @@ import { writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildStandings, scoreCheck } from './scoring.mjs';
 import { tournamentScoring } from './config.mjs';
+import { rankRuleInfo } from './mjsoul.mjs';
 
 function writeJson(file, value) {
     const tmp = file + '.tmp';
@@ -34,6 +35,8 @@ export function writeStandings(db, cfg) {
             updatedAt,
             contest: { id: t.id, name: db.meta('contestName:' + t.id) || '' },
             scoring,
+            // the tournament's other settings, for About (null until they have been read)
+            rules: rules && rules.game ? { ...rules.game, players: rules.players, ranking: rankRuleInfo(rules.rankRule) } : null,
             // where the rules came from, and whether they reproduce the game's own scores
             rulesSource: overridden ? 'config' : rules ? 'mahjongsoul' : 'default',
             scoreCheck: { checked: check.checked, mismatches: check.mismatches },

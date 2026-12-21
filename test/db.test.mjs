@@ -75,7 +75,7 @@ test('the old single contestId config still works', () => {
 
 test("a tournament's own best-N-in-a-row rule sets N unless config.json sets one for it", () => {
     const { db, cfg } = setup({ tournaments: [5, { id: 7, streakLength: 4 }, 9], streakLength: 5 });
-    const rules = { players: 4, uma: [15, 5, -5, -15], startingPoints: 25000, returnPoints: 25000, rankRule: 13, streakLength: 3 };
+    const rules = { players: 4, uma: [15, 5, -5, -15], startingPoints: 25000, returnPoints: 25000, rankRule: 13, streakLength: 3, game: { bust: false } };
     db.setMeta('rules:5', JSON.stringify(rules));
     db.setMeta('rules:7', JSON.stringify(rules));
     writeStandings(db, cfg);
@@ -84,6 +84,8 @@ test("a tournament's own best-N-in-a-row rule sets N unless config.json sets one
     const five = read(join(cfg.outDir, 'data', '5.json'));
     assert.equal(five.scoring.streakLength, 3);
     assert.equal(five.scoring.rankRule, undefined);
+    assert.equal(five.scoring.game, undefined);
+    assert.deepEqual(five.rules, { bust: false, players: 4, ranking: { kind: 'series', games: 3 } });
     assert.equal(five.rulesSource, 'mahjongsoul');
     db.close();
 });

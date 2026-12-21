@@ -51,7 +51,7 @@ export function normalizeTournaments(cfg, envIds) {
 
 // Scoring for one tournament: defaults <- rules from Mahjong Soul <- config overrides.
 export function tournamentScoring(t, rules) {
-    const { players, rankRule, streakLength: serverN, ...fromServer } = rules || {};
+    const { players, rankRule, game, streakLength: serverN, ...fromServer } = rules || {};
     const streakLength = t.streakLength ?? serverN ?? t.defaultStreak ?? DEFAULT_SCORING.streakLength;
     return { ...DEFAULT_SCORING, ...fromServer, ...t.overrides, streakLength };
 }

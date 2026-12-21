@@ -67,7 +67,7 @@ a.button:focus-visible, button:focus-visible { outline: 2px solid var(--accent);
 .about dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; margin: 10px 0; }
 .about dt { font-weight: 600; }
 .about dd { margin: 0; }
-@media (max-width: 600px) { .about dl { grid-template-columns: minmax(0, 1fr); } .about dd { margin-bottom: 6px; } }
+@media (max-width: 600px) { .about dl:not(#rules-list) { grid-template-columns: minmax(0, 1fr); } .about dd { margin-bottom: 6px; } }
 #tournament-box { margin-top: 8px; display: flex; gap: 8px; align-items: center; }
 #tournament-box[hidden] { display: none; }
 select { font: inherit; font-size: 16px; padding: 6px 10px; min-height: 40px; border: 1px solid var(--line); border-radius: 6px;
