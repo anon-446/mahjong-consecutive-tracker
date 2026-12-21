@@ -15,12 +15,26 @@
         render();
     }
 
-    let list = [];       // tournaments, from tournaments.json (see common.js)
     let currentId = null;
+    let visible = false;
+    let latest = 0;      // counts loads, so a slow one can't overwrite a newer one
 
-    // The tournament comes from the address (#t<id>), else the first one listed.
-    function showLinks() {
-        $('about').href = 'about.html#t' + currentId;
+    function showTitle() {
+        if (!visible) return; // a load can finish after the visitor has moved to another view
+        document.title = data ? `${data.contest.name || `Tournament ${data.contest.id}`}: consecutive ${data.scoring.streakLength}`
+            : 'Consecutive streaks';
+    }
+
+    // Forget the last tournament, so none of it shows while the next one loads.
+    function clear(title) {
+        data = null;
+        open.clear();
+        tbody.replaceChildren();
+        $('title').textContent = title;
+        for (const id of ['rules', 'count', 'updated']) $(id).textContent = '';
+        $('updated').title = '';
+        $('error').hidden = true;
+        showTitle();
     }
 
     const fmt = n => (n > 0 ? '+' : '') + n.toFixed(1);
@@ -133,30 +147,27 @@
     }
 
     async function load() {
+        const turn = ++latest;
         const btn = $('refresh');
         btn.disabled = true;
         btn.textContent = 'Refreshing…';
         try {
-            list = await standings.index();
-            currentId = standings.selectedId(list);
-            if (currentId == null) {
-                data = null;
-                tbody.replaceChildren();
-                $('title').textContent = 'Tournament not found';
-                $('rules').textContent = '';
-                $('count').textContent = '';
-                $('updated').textContent = '';
+            const list = await standings.index();
+            if (turn !== latest) return;
+            if (!list.some(t => t.id === currentId)) {
+                clear('Tournament not found');
                 const msg = $('error');
                 msg.replaceChildren('This tournament isn\'t tracked here. ',
-                    el('a', { href: './', text: 'See all tournaments' }), '.');
+                    el('a', { href: '#/', text: 'See all tournaments' }), '.');
                 msg.hidden = false;
                 return;
             }
-            showLinks();
-            data = await standings.load(list, currentId);
+            const loaded = await standings.load(list, currentId);
+            if (turn !== latest) return;
+            data = loaded;
             const s = data.scoring;
             const name = data.contest.name || `Tournament ${data.contest.id}`;
-            document.title = `${name}: consecutive ${s.streakLength}`;
+            showTitle();
             $('title').textContent = name;
             const oka = (s.returnPoints - s.startingPoints) * s.uma.length / 1000;
             $('rules').textContent = `Best ${s.streakLength} games in a row · uma ${s.uma.join(' / ')}` +
@@ -168,17 +179,39 @@
             showUpdated();
             render();
         } catch (err) {
+            if (turn !== latest) return;
             $('error').textContent = `Could not load the standings (${err.message}).`;
             $('error').hidden = false;
         } finally {
-            btn.disabled = false;
-            btn.textContent = 'Refresh';
+            if (turn === latest) {
+                btn.disabled = false;
+                btn.textContent = 'Refresh';
+            }
         }
     }
 
     $('refresh').addEventListener('click', load);
-    addEventListener('hashchange', () => { open.clear(); load(); });
     $('filter').addEventListener('input', render);
-    setInterval(showUpdated, 30000);
-    load();
+    let timer;
+    views.board = {
+        // Coming back to the same tournament keeps the filter and the open rows.
+        show(id) {
+            visible = true;
+            if (id !== currentId) {
+                currentId = id;
+                $('filter').value = '';
+                clear('Consecutive streaks');
+                $('updated').textContent = 'Loading…';
+                $('about-link').href = `#t${id}/about`;
+            }
+            showTitle();
+            showUpdated();
+            timer = setInterval(showUpdated, 30000);
+            load();
+        },
+        hide() {
+            visible = false;
+            clearInterval(timer);
+        },
+    };
 })();

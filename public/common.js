@@ -1,6 +1,7 @@
 'use strict';
-// Shared by the leaderboard and the About page: where the standings files are, and which
-// tournament is selected (the address's #t<id>, else the first in config.json).
+// Shared by the views: where the standings files are, and the last copy loaded of each.
+// Each view registers itself in window.views as { show(id), hide() }; router.js calls them.
+window.views = {};
 window.standings = (() => {
     // The standings sit beside the page: the track workflow deploys them with the site.
     function url(path) {
@@ -18,16 +19,13 @@ window.standings = (() => {
         return (await getJson('tournaments.json')).tournaments;
     }
 
-    // The tournament in the address (#t<id>); with none, the first. Null if it isn't listed.
-    function selectedId(list) {
-        const m = location.hash.match(/^#t(\d+)$/);
-        const id = m ? Number(m[1]) : list[0] && list[0].id;
-        return list.some(t => t.id === id) ? id : null;
-    }
+    const loaded = new Map(); // tournament id -> its standings, as last loaded
 
     async function load(list, id) {
-        return getJson(list.find(x => x.id === id).file);
+        const data = await getJson(list.find(x => x.id === id).file);
+        loaded.set(id, data);
+        return data;
     }
 
-    return { index, selectedId, load };
+    return { index, load, cached: id => loaded.get(id) };
 })();

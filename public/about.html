@@ -2,84 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>About: consecutive streaks</title>
-<link rel="stylesheet" href="style.css?v=dev">
+<title>Mahjong Soul streak tracker</title>
+<script>
+  // Keeps old links working: this page is now a view of index.html.
+  location.replace('./' + (/^#t\d+$/.test(location.hash) ? location.hash + '/about' : '#about'));
+</script>
 </head>
-<body>
-<header>
-  <div>
-    <h1>About this page</h1>
-    <p class="muted" id="contest">How the leaderboard works</p>
-  </div>
-  <div class="status"><a class="button" id="back" href="tournament.html">Back to the leaderboard</a></div>
-</header>
-<main class="about">
-  <section>
-    <h2>What it shows</h2>
-    <p>This page follows Mahjong Soul tournaments; the front page lists them, and each has its own leaderboard. Every finished game in the tournament's game log is
-      saved, and for each player it works out the best total they have scored over
-      <b class="n">5</b> games in a row, and how their most recent <b class="n1">4</b> games are going.</p>
-    <p>"In a row" means consecutive games <em>for that player</em>, in the order they finished. Games
-      other people play in between don't matter.</p>
-  </section>
-
-  <section>
-    <h2>How a game is scored</h2>
-    <p>Each game gives every player a score:</p>
-    <p class="formula">score = (final points − <span class="ret">25,000</span>) ÷ 1,000 + uma</p>
-    <p>Uma by placement is <b class="uma">+15 / +5 / −5 / −15</b> for 1st / 2nd / 3rd / 4th.<span class="oka"></span></p>
-    <table class="example">
-      <tr><th>Place</th><th class="num">Final points</th><th class="num">Calculation</th><th class="num">Score</th></tr>
-      <tr><td>1st</td><td class="num">42,000</td><td class="num">+17.0 + 15</td><td class="num pos">+32.0</td></tr>
-      <tr><td>2nd</td><td class="num">28,000</td><td class="num">+3.0 + 5</td><td class="num pos">+8.0</td></tr>
-      <tr><td>3rd</td><td class="num">21,000</td><td class="num">−4.0 − 5</td><td class="num neg">−9.0</td></tr>
-      <tr><td>4th</td><td class="num">9,000</td><td class="num">−16.0 − 15</td><td class="num neg">−31.0</td></tr>
-    </table>
-    <p class="muted small">Example game; the four scores always add up to 0. If two players finish on the same points,
-      the one who started closer to East gets the higher place, as in Mahjong Soul. Points can go below zero in
-      tournaments without bust-outs.</p>
-    <p id="varies" class="muted" hidden>Rules vary by tournament: these are the first tournament's. Open About from a tournament's page to see its own.</p>
-    <p id="source">The starting points, return points and uma are read from the tournament's own settings in Mahjong Soul.</p>
-  </section>
-
-  <section>
-    <h2>The columns</h2>
-    <dl>
-      <dt>☆ / ★</dt>
-      <dd>Pin a player to the top of the table. Pinned players stay visible while you filter by name. Pins are saved
-        in your browser only, so they don't follow you to another device.</dd>
-      <dt>#</dt>
-      <dd>Leaderboard position, by best streak. Players with fewer than <b class="n">5</b> games have no streak yet, so
-        they have no number and are listed at the bottom.</dd>
-      <dt>Best <span class="n">5</span></dt>
-      <dd>The highest total of any <b class="n">5</b> consecutive games the player has played in the tournament.</dd>
-      <dt>Last <span class="n1">4</span></dt>
-      <dd>The total of the player's most recent <b class="n1">4</b> games: the start of their next possible
-        streak.</dd>
-      <dt>Last <span class="n1">4</span> scores</dt>
-      <dd>Each of those games' scores, oldest first. Green is a positive score, red a negative one. Hover over (or
-        long-press) one to see the place and final points.</dd>
-      <dt>Next to beat</dt>
-      <dd>Best minus last <b class="n1">4</b>: what the player's next game must score to match their best. Scoring more
-        than this makes a new best. A negative number means even a modest loss would still beat it. It is blank until
-        the player has a best streak.</dd>
-      <dt>Games</dt>
-      <dd>How many finished games the player has in the tournament.</dd>
-    </dl>
-    <p>Click a player's row to see the games behind both numbers: their last <b class="n1">4</b> and their best
-      <b class="n">5</b> in a row, with the date, place, final points and score of each.</p>
-  </section>
-
-  <section>
-    <h2>Updates</h2>
-    <p>The tournament's game log is checked about every 5 minutes (sometimes a few minutes late). Only finished games count, and AI seats are left out. "Last updated"
-      at the top of the leaderboard shows when the last successful check ran; press Refresh to load the latest standings
-      without reloading the page. Player names are the ones shown in the game.</p>
-  </section>
-</main>
-<script src="common.js?v=dev"></script>
-<script src="about.js?v=dev"></script>
-<script src="about-sound.js?v=dev"></script>
-</body>
+<body><p><a href="./#about">This page has moved.</a></p></body>
 </html>

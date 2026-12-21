@@ -32,8 +32,9 @@ npm test
 
 New games go to `data/tracker.sqlite`. Standings go to `public/tournaments.json` (the list of
 tournaments) and `public/data/<id>.json` (one per tournament). `npm run serve` shows the site at
-http://localhost:8080/: the front page lists the tournaments, each leaderboard is
-`tournament.html#t<id>`, and `about.html` explains the scoring.
+http://localhost:8080/. The site is a single page (`public/index.html`), and the address picks the
+view: the list of tournaments, a leaderboard (`#t<id>`), or About (`#t<id>/about`, or `#about`).
+`tournament.html` and `about.html` only redirect old links.
 
 ## Settings (`config.json`)
 

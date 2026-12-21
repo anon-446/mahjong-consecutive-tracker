@@ -2,50 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Consecutive streaks</title>
-<link rel="stylesheet" href="style.css?v=dev">
+<title>Mahjong Soul streak tracker</title>
+<script>
+  // Keeps old links working: this page is now a view of index.html.
+  location.replace('./' + location.hash);
+</script>
 </head>
-<body>
-<header>
-  <div>
-    <p class="crumb"><a href="./">← All tournaments</a></p>
-    <h1 id="title">Consecutive streaks</h1>
-    <p id="rules" class="muted"></p>
-  </div>
-  <div class="status">
-    <span id="updated" class="muted">Loading…</span>
-    <button id="refresh" type="button">Refresh</button>
-    <a class="button" id="about" href="about.html">About</a>
-  </div>
-</header>
-<main>
-  <div class="toolbar">
-    <input id="filter" type="search" placeholder="Filter players by name" autocomplete="off">
-    <span id="count" class="muted"></span>
-  </div>
-  <p id="error" class="error" hidden></p>
-  <div class="scroll">
-  <table id="board">
-    <thead>
-      <tr>
-        <th class="pin"><span class="sr">Pin</span></th>
-        <th class="num">#</th>
-        <th>Player</th>
-        <th class="num" id="h-best">Best</th>
-        <th class="num" id="h-current">Current</th>
-        <th id="h-scores">Scores</th>
-        <th class="num" title="Score the next game needs to beat their best">Next to beat</th>
-        <th class="num">Games</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
-  </div>
-  <p class="muted small">Click a player to see their games. Use ☆ to pin players to the top (saved in this browser). Scores are points / 1000 with uma, relative to return points.</p>
-</main>
-<script src="common.js?v=dev"></script>
-<script src="app.js?v=dev"></script>
-<script src="about-sound.js?v=dev"></script>
-</body>
+<body><p><a href="./">This page has moved.</a></p></body>
 </html>

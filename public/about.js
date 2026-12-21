@@ -1,5 +1,5 @@
 'use strict';
-// Fills the About page's numbers (N, uma, return points, oka, the worked example) from the
+// Fills the About view's numbers (N, uma, return points, oka, the worked example) from the
 // selected tournament's standings, so they follow its rules and config.json. Text is only set with textContent.
 (() => {
     const all = sel => document.querySelectorAll(sel);
@@ -54,19 +54,34 @@
         });
     }
 
-    async function start() {
-        try {
-            const list = await standings.index();
-            // with no tournament in the address, the first one's rules serve as the example
-            const id = standings.selectedId(list);
-            if (id == null) return;
+    let latest = 0; // counts openings, so a slow load can't overwrite a newer one
+    views.about = {
+        // With no tournament in the address, the first one's rules serve as the example.
+        async show(id) {
+            const turn = ++latest;
+            document.title = 'About: consecutive streaks';
             const back = document.getElementById('back');
-            back.href = location.hash ? 'tournament.html#t' + id : './';
-            back.textContent = location.hash ? 'Back to the leaderboard' : 'All tournaments';
-            document.getElementById('varies').hidden = location.hash !== '' || list.length < 2;
-            fill(await standings.load(list, id));
-        } catch { /* keep the default numbers written in the page */ }
-    }
-    addEventListener('hashchange', start);
-    start();
+            back.href = id ? '#t' + id : '#/';
+            back.textContent = id ? 'Back to the leaderboard' : 'All tournaments';
+            document.getElementById('varies').hidden = true;
+            aboutSound.opened();
+            if (standings.cached(id)) return fill(standings.cached(id)); // coming from its leaderboard
+            document.getElementById('contest').textContent = 'How the leaderboard works';
+            try {
+                const list = await standings.index();
+                const data = await standings.load(list, id || list[0].id);
+                if (turn !== latest) return;
+                document.getElementById('varies').hidden = !!id || list.length < 2;
+                fill(data);
+            } catch {
+                if (turn !== latest) return;
+                document.getElementById('contest').textContent =
+                    'Could not load the tournament\'s rules, so the numbers below are only an example.';
+            }
+        },
+        hide() {
+            latest++;
+            aboutSound.closed();
+        },
+    };
 })();

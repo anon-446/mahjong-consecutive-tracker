@@ -46,7 +46,7 @@
         if (t.lastGameAt) add('Last game', new Date(t.lastGameAt * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }));
         const checked = t.updatedAt ? el('span', { class: 'checked', 'data-checked': t.updatedAt })
             : el('span', { class: 'checked', text: 'Not checked yet' });
-        const a = el('a', { href: 'tournament.html#t' + t.id },
+        const a = el('a', { href: '#t' + t.id },
             el('h2', { text: t.name || `Tournament ${t.id}` }),
             el('p', { class: 'muted small meta' }, el('span', { text: `Tournament ${t.id}` }), checked),
             facts);
@@ -58,15 +58,21 @@
             const list = await standings.index();
             $('list').replaceChildren(...list.map(card));
             $('empty').hidden = list.length > 0;
-            $('error').hidden = true;
+            $('home-error').hidden = true;
             showChecked();
         } catch (err) {
-            $('error').textContent = `Could not load the tournaments (${err.message}).`;
-            $('error').hidden = false;
+            $('home-error').textContent = `Could not load the tournaments (${err.message}).`;
+            $('home-error').hidden = false;
         }
     }
 
-    setInterval(showChecked, 30000);
-    setInterval(load, RELOAD_MS);
-    load();
+    let timers = [];
+    views.home = {
+        show() {
+            document.title = 'Mahjong Soul streak tracker';
+            timers = [setInterval(showChecked, 30000), setInterval(load, RELOAD_MS)];
+            load();
+        },
+        hide() { timers.forEach(clearInterval); },
+    };
 })();

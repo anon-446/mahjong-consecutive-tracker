@@ -12,6 +12,7 @@ body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-ser
 header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-end;
          padding: 20px 24px 12px; max-width: 1000px; margin: 0 auto; }
 h1 { margin: 0; font-size: 22px; }
+h1:focus { outline: none; } /* focused by router.js when a view opens */
 p { margin: 4px 0; }
 main { max-width: 1000px; margin: 0 auto; padding: 0 24px 40px; }
 .muted { color: var(--muted); }
