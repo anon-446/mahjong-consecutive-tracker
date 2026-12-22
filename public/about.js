@@ -7,36 +7,71 @@
 
     const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 
-    // [name, value] for each rule worth showing; scoring comes from data.scoring, which
-    // includes any overrides in config.json.
-    function ruleRows(s, r) {
+    const yesNo = on => on ? 'Yes' : 'No';
+    const onAny = list => list.length ? 'On a ' + list.join(' or ') : 'No';
+
+    // [heading, [[name, value], ...]] for the rules worth showing; scoring comes from
+    // data.scoring, which includes any overrides in config.json.
+    function ruleGroups(s, r) {
         const oka = (s.returnPoints - s.startingPoints) * s.uma.length / 1000;
-        const rows = [];
         const { kind, games } = r.ranking;
         const ranking = { series: `Best total over ${games} games in a row`, recent: `Total of the last ${games} games`,
             team: 'Team total' }[kind];
-        if (ranking) rows.push(['Ranking', ranking]);
-        rows.push(['Game', `${r.players}-player${r.length ? ', ' + r.length : ''}`]);
-        rows.push(['Starting points', s.startingPoints.toLocaleString()]);
-        rows.push(['Return points', s.returnPoints.toLocaleString()]);
-        if (r.targetPoints) rows.push(['Points to win', `${r.targetPoints.toLocaleString()} for 1st, or the game goes on`]);
-        rows.push(['Uma', s.uma.map(signed).join(' / ')]);
-        rows.push(['Oka', oka ? `${signed(oka)} for 1st` : 'None']);
-        rows.push(['Bust', r.bust ? 'The game ends if a player drops below 0' : 'Off, play continues below 0']);
-        rows.push(['Red fives', r.redFives ? String(r.redFives) : 'None']);
-        rows.push(['Open tanyao', r.openTanyao ? 'Yes' : 'No']);
-        rows.push(['Minimum han', String(r.minHan)]);
-        rows.push(['Multiple ron', r.headBump ? 'No, head bump' : r.tripleRonAborts ? 'Double ron; triple ron is a draw' : 'Yes']);
+        const target = r.targetPoints.toLocaleString();
         const [turn, extra] = r.thinkingTime;
-        if (turn || extra) rows.push(['Thinking time', `${turn} + ${extra} seconds`]);
-        return rows;
+        const h = r.hands, d = r.draws; // missing from standings written before these were read
+        const groups = [
+            ['Format', [
+                ranking && ['Ranking', ranking],
+                ['Game', `${r.players}-player${r.length ? ', ' + r.length : ''}`],
+                ['Starting points', s.startingPoints.toLocaleString()],
+                ['Return points', s.returnPoints.toLocaleString()],
+                r.targetPoints && r.extraRound !== false && ['Points to win', `${target} for 1st, or the game goes on`],
+                ['Uma', s.uma.map(signed).join(' / ')],
+                ['Oka', oka ? `${signed(oka)} for 1st` : 'None'],
+                ['Bust', r.bust ? 'The game ends if a player drops below 0' : 'Off, play continues below 0'],
+                (turn || extra) && ['Thinking time', `${turn} + ${extra} seconds`],
+            ]],
+            ['Hands', [
+                ['Red fives', r.redFives ? String(r.redFives) : 'None'],
+                ['Open tanyao', yesNo(r.openTanyao)],
+                ['Minimum han', String(r.minHan)],
+                ['Multiple ron', r.headBump ? 'No, head bump' : r.tripleRonAborts ? 'Double ron; triple ron is a draw' : 'Yes'],
+                ...(h ? [
+                    ['Kiriage mangan', yesNo(h.kiriage)],
+                    ['Double yakuman', yesNo(h.doubleYakuman)],
+                    ['Combined yakuman', yesNo(h.combinedYakuman)],
+                    ['Counted yakuman', yesNo(h.countedYakuman)],
+                    ['Renhou', yesNo(h.renhou)],
+                    h.localYaku && ['Local yaku', 'Yes'],
+                    ['Ippatsu', yesNo(h.ippatsu)],
+                    ['Ura dora', yesNo(h.uraDora)],
+                    ['Open kan dora', h.openKanDoraAtOnce ? 'Shown right away' : 'Shown after the discard'],
+                    ['Swap calling', yesNo(h.swapCalling)],
+                    ['Riichi with no draw left', yesNo(h.riichiWithoutDraw)],
+                    ['Double wind pair', `${h.doubleWindFu} fu`],
+                    ['Kokushi robs closed kan', yesNo(h.kokushiRobsClosedKan)],
+                ] : []),
+            ]],
+        ];
+        if (d) groups.push(['Draws and dealer', [
+            ['Nagashi mangan', yesNo(d.nagashiMangan)],
+            ['Abortive draws', d.abortive.join(', ').replace(/^./, c => c.toUpperCase()) || 'None'],
+            ['Dealer repeats', onAny(d.dealerRepeats)],
+            ['Dealer can end game', d.dealerEnds.length ? `When 1st in the last hand, on a ${d.dealerEnds.join(' or ')}` : 'No'],
+        ]]);
+        return groups.map(([title, rows]) => [title, rows.filter(Boolean)]);
     }
 
     function fillRules(data) {
         document.getElementById('rules-section').hidden = !data.rules;
         if (!data.rules) return;
-        document.getElementById('rules-list').replaceChildren(...ruleRows(data.scoring, data.rules).flatMap(row =>
-            row.map((text, i) => Object.assign(document.createElement(i ? 'dd' : 'dt'), { textContent: text }))));
+        const make = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+        document.getElementById('rules-list').replaceChildren(...ruleGroups(data.scoring, data.rules).flatMap(([title, rows]) => {
+            const dl = make('dl', '');
+            dl.append(...rows.flatMap(([name, value]) => [make('dt', name), make('dd', value)]));
+            return [make('h3', title), dl];
+        }));
     }
 
     function fill(data) {

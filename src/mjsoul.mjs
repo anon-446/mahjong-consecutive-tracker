@@ -206,6 +206,30 @@ export function gameRulesFromDetail(detail) {
         headBump: !!r.have_toutiao,
         tripleRonAborts: !!r.have_sanjiahele,
         thinkingTime: [r.time_fixed || 0, r.time_add || 0], // seconds per turn, extra per hand
+        extraRound: !!r.have_nanruxiru, // play goes on when nobody has the target points
+        hands: {
+            kiriage: !!r.have_qieshangmanguan,
+            ippatsu: !!r.have_yifa,
+            uraDora: !!r.have_li_dora,
+            openKanDoraAtOnce: !!r.ming_dora_immediately_open,
+            // disable_multi_yukaman is the older switch for anything above a single yakuman
+            doubleYakuman: !r.disable_double_yakuman && !r.disable_multi_yukaman,
+            combinedYakuman: !r.disable_composite_yakuman && !r.disable_multi_yukaman,
+            countedYakuman: !r.disable_leijiyiman,
+            renhou: !!r.enable_renhe,
+            swapCalling: !!r.enable_shiti,
+            riichiWithoutDraw: !!r.enable_nontsumo_liqi,
+            doubleWindFu: r.disable_double_wind_four_fu ? 2 : 4,
+            kokushiRobsClosedKan: !r.disable_angang_guoshi,
+            localYaku: !!r.guyi_mode,
+        },
+        draws: {
+            nagashiMangan: !!r.have_liujumanguan,
+            abortive: [['four winds', r.have_sifenglianda], ['four kans', r.have_sigangsanle], ['four riichi', r.have_sijializhi],
+                ['nine terminals', r.have_jiuzhongjiupai], ['triple ron', r.have_sanjiahele]].filter(x => x[1]).map(x => x[0]),
+            dealerRepeats: [['win', r.have_helelianzhuang], ['tenpai', r.have_tingpailianzhuang]].filter(x => x[1]).map(x => x[0]),
+            dealerEnds: [['win', r.have_helezhongju], ['tenpai', r.have_tingpaizhongju]].filter(x => x[1]).map(x => x[0]),
+        },
     };
 }
 

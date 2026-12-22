@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { openDb } from '../src/db.mjs';
 import { writeStandings } from '../src/output.mjs';
 import { normalizeTournaments } from '../src/config.mjs';
+import { rulesFromDetail, gameRulesFromDetail } from '../src/mjsoul.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const db = openDb(join(mkdtempSync(join(tmpdir(), 'demo-')), 'demo.sqlite'));
@@ -22,8 +23,11 @@ for (let i = 0; i < 60; i++) {
         results: seats.map((a, seat) => ({ seat, accountId: a + 1, nickname: names[a], points: pts[seat] })) });
 }
 db.setMeta('contestName:1', 'Demo tournament');
-db.setMeta('rules:1', JSON.stringify({ players: 4, uma: [15, 5, -5, -15], startingPoints: 25000, returnPoints: 25000,
-    rankRule: 15, streakLength: 5, game: { length: 'South', targetPoints: 30000, bust: false, redFives: 3, openTanyao: true,
-        minHan: 1, headBump: false, tripleRonAborts: false, thinkingTime: [5, 20] } }));
+const detail = { rank_rule: 15, game_mode: { mode: 2, detail_rule: { init_point: 25000, jingsuanyuandian: 25000, fandian: 30000,
+    shunweima_2: 5, shunweima_3: -5, shunweima_4: -15, dora_count: 3, shiduan: 1, fanfu: 1, time_fixed: 5, time_add: 20,
+    have_nanruxiru: true, have_qieshangmanguan: true, have_yifa: true, have_li_dora: true, have_liujumanguan: true,
+    have_sifenglianda: true, have_sigangsanle: true, have_sijializhi: true, have_jiuzhongjiupai: true,
+    have_helelianzhuang: true, have_tingpailianzhuang: true, have_helezhongju: true, have_tingpaizhongju: true } } };
+db.setMeta('rules:1', JSON.stringify({ ...rulesFromDetail(detail), game: gameRulesFromDetail(detail) }));
 const [t] = writeStandings(db, { tournaments: normalizeTournaments({ tournaments: [1] }), outDir: join(root, 'public') });
 console.error(`Wrote demo data: ${t.gameCount} games, ${t.players} players.`);

@@ -106,9 +106,21 @@ test('scoreCheck counts results that differ from the server', async () => {
 test('the rules shown on About are read from the tournament settings', async () => {
     const { gameRulesFromDetail } = await import('../src/mjsoul.mjs');
     const detail_rule = { fandian: 30000, can_jifei: true, dora_count: 3, shiduan: 1, fanfu: 2, time_fixed: 5, time_add: 20 };
-    assert.deepEqual(gameRulesFromDetail({ game_mode: { mode: 2, detail_rule } }), { length: 'South', targetPoints: 30000,
+    const { hands, draws, extraRound, ...basic } = gameRulesFromDetail({ game_mode: { mode: 2, detail_rule } });
+    assert.deepEqual(basic, { length: 'South', targetPoints: 30000,
         bust: true, redFives: 3, openTanyao: true, minHan: 2, headBump: false, tripleRonAborts: false, thinkingTime: [5, 20] });
     const none = gameRulesFromDetail({ game_mode: { mode: 11, detail_rule: {} } }); // left out = off
     assert.deepEqual([none.length, none.bust, none.openTanyao, none.minHan], ['East', false, false, 1]);
     assert.equal(gameRulesFromDetail({}), null);
+
+    const get = r => gameRulesFromDetail({ game_mode: { mode: 2, detail_rule: r } });
+    assert.equal(hands.kiriage, false);
+    assert.deepEqual([hands.doubleYakuman, hands.combinedYakuman, hands.countedYakuman, hands.doubleWindFu], [true, true, true, 4]);
+    const strict = get({ have_qieshangmanguan: true, disable_double_yakuman: 1, disable_composite_yakuman: 1, disable_leijiyiman: true,
+        disable_double_wind_four_fu: 1, disable_angang_guoshi: 1, enable_renhe: 2 }).hands;
+    assert.deepEqual([strict.kiriage, strict.doubleYakuman, strict.combinedYakuman, strict.countedYakuman, strict.doubleWindFu,
+        strict.kokushiRobsClosedKan, strict.renhou], [true, false, false, false, 2, false, true]);
+    assert.deepEqual(draws.abortive, []);
+    assert.deepEqual(get({ have_sigangsanle: true, have_jiuzhongjiupai: true, have_helelianzhuang: true }).draws,
+        { nagashiMangan: false, abortive: ['four kans', 'nine terminals'], dealerRepeats: ['win'], dealerEnds: [] });
 });
