@@ -10,7 +10,7 @@ name: track
 on:
   push:
     branches: [main]   # a config, code or page change applies right away
-    paths: ['config.json', 'src/**', 'public/**', '.github/workflows/track.yml']
+    paths: ['config.json', 'src/**', 'public/**', 'scripts/minify.mjs', 'package-lock.json', '.github/workflows/track.yml']
   workflow_dispatch:   # every 5 minutes from cron-job.org, or by hand from the Actions tab
 permissions:
   contents: write
@@ -60,12 +60,21 @@ jobs:
           git add tracker.sqlite tournaments.json data
           git commit -q -m "Standings $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+      # dist/ is what gets deployed; public/ stays readable. If minifying fails (say, npm is down),
+      # the site still deploys, just unminified.
+      - run: cp -r public dist
+      - name: Minify the site
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/minify.mjs dist
       # browsers cache pages for up to 10 minutes: tie each deploy's CSS/JS to its commit
-      - run: sed -i "s/?v=dev\"/?v=${GITHUB_SHA::7}\"/g" public/*.html
+      - run: sed -i "s/?v=dev\"/?v=${GITHUB_SHA::7}\"/g" dist/*.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: public
+          path: dist
       # deploy-pages sometimes looks for the artifact a split second after the upload finishes
       # and gets "Found 0 artifact(s)" (GitHub's artifact list lags). Wait and try once more.
       - id: deployment

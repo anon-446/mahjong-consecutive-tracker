@@ -3,7 +3,8 @@
 Watches one or more Mahjong Soul tournaments, saves every finished game to SQLite, and works out
 each player's **best N-game streak** (highest total over N games in a row) and their **current**
 last N-1 games. Each tournament's scoring rules (uma, starting and return points) are read from
-its own settings in Mahjong Soul. Needs Node 22.13 or later; there are no packages to install.
+its own settings in Mahjong Soul. Needs Node 22.13 or later; the tracker needs no packages
+(esbuild, a dev dependency, only minifies the site when it is deployed).
 
 ## Setup
 
@@ -72,10 +73,11 @@ settings, so `npm run build` re-scores every stored game.
 ## Deploy (GitHub Actions + GitHub Pages)
 
 `.github/workflows/track.yml` runs whenever cron-job.org starts it (every 5 minutes, see below),
-and on every push to `main` that changes `config.json`, `src/` or `public/`. It restores
+and on every push to `main` that changes `config.json`, `src/`, `public/` or the deploy itself. It restores
 `tracker.sqlite` from the `data` branch, fetches new games for every tournament, force-pushes
 `tracker.sqlite`, `tournaments.json` and `data/<id>.json` back to `data` as a single commit,
-and deploys `public/` with those standings to GitHub Pages, so a run shows on the site at once.
+and deploys a minified copy of `public/` (`scripts/minify.mjs`) with those standings to GitHub
+Pages, so a run shows on the site at once.
 If the fetch fails, the site is still deployed with the last standings and the run is marked
 failed.
 

@@ -14,5 +14,8 @@
     "test": "node --test",
     "serve": "node src/serve.mjs",
     "demo": "node scripts/make-demo-data.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }
