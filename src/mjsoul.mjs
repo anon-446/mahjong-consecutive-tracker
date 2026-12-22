@@ -192,10 +192,15 @@ export function rankRuleInfo(rankRule) {
 // needs for the game to end; can_jifei = the game ends when someone drops below 0; dora_count = red
 // fives; shiduan = open tanyao; fanfu = minimum han; have_toutiao = head bump (only the first
 // player in turn order wins); have_sanjiahele = a triple ron aborts the hand.
+// Checked against the game's own rules screen and setup form (code.js 0.11.252).
 export function gameRulesFromDetail(detail) {
     const mode = detail && detail.game_mode;
     const r = mode && mode.detail_rule;
     if (!r) return null;
+    const fourPlayer = mode.mode < 10;
+    const specialMode = r.dora3_mode ? 'DoraDorara' : r.chuanma ? 'Bloodshed Skirmish'
+        : r.wanxiangxiuluo_mode ? 'Limitless Asura' : r.xuezhandaodi ? 'Battle of Asura' : null;
+    const ownRules = specialMode && !r.dora3_mode;
     return {
         length: { 1: 'East', 2: 'South' }[mode.mode % 10] || null,
         targetPoints: r.fandian || 0,
@@ -207,26 +212,32 @@ export function gameRulesFromDetail(detail) {
         tripleRonAborts: !!r.have_sanjiahele,
         thinkingTime: [r.time_fixed || 0, r.time_add || 0], // seconds per turn, extra per hand
         extraRound: !!r.have_nanruxiru, // play goes on when nobody has the target points
-        hands: {
+        // The special modes other than DoraDorara have their own rules: the game's own rules screen
+        // then leaves out the detailed settings below, though the server still sends their defaults.
+        specialMode,
+        hands: ownRules ? null : {
             kiriage: !!r.have_qieshangmanguan,
             ippatsu: !!r.have_yifa,
             uraDora: !!r.have_li_dora,
             openKanDoraAtOnce: !!r.ming_dora_immediately_open,
-            // disable_multi_yukaman is the older switch for anything above a single yakuman
-            doubleYakuman: !r.disable_double_yakuman && !r.disable_multi_yukaman,
-            combinedYakuman: !r.disable_composite_yakuman && !r.disable_multi_yukaman,
+            combinedYakuman: fourPlayer ? !r.disable_composite_yakuman : !r.disable_multi_yukaman,
             countedYakuman: !r.disable_leijiyiman,
-            renhou: !!r.enable_renhe,
-            swapCalling: !!r.enable_shiti,
-            riichiWithoutDraw: !!r.enable_nontsumo_liqi,
-            doubleWindFu: r.disable_double_wind_four_fu ? 2 : 4,
-            kokushiRobsClosedKan: !r.disable_angang_guoshi,
-            localYaku: !!r.guyi_mode,
+            ...(fourPlayer && { // only offered for four players
+                doubleYakuman: !r.disable_double_yakuman,
+                renhou: ['off', 'mangan', 'yakuman'][r.enable_renhe || 0] || 'off',
+                pao: ['daisangen, daisuushi', 'daisangen, daisuushi, suukantsu', 'off'][r.enable_baopai_extend_settings || 0] || 'off',
+                swapCalling: !!r.enable_shiti,
+                riichiWithoutDraw: !!r.enable_nontsumo_liqi,
+                doubleWindFu: r.disable_double_wind_four_fu ? 2 : 4,
+                kokushiRobsClosedKan: !r.disable_angang_guoshi,
+                localYaku: !!r.guyi_mode,
+            }),
         },
-        draws: {
+        draws: ownRules ? null : {
             nagashiMangan: !!r.have_liujumanguan,
-            abortive: [['four winds', r.have_sifenglianda], ['four kans', r.have_sigangsanle], ['four riichi', r.have_sijializhi],
-                ['nine terminals', r.have_jiuzhongjiupai], ['triple ron', r.have_sanjiahele]].filter(x => x[1]).map(x => x[0]),
+            abortive: [['four winds', fourPlayer && r.have_sifenglianda], ['four kans', r.have_sigangsanle],
+                ['four riichi', fourPlayer && r.have_sijializhi], ['nine terminals', r.have_jiuzhongjiupai],
+                ['triple ron', fourPlayer && r.have_sanjiahele]].filter(x => x[1]).map(x => x[0]),
             dealerRepeats: [['win', r.have_helelianzhuang], ['tenpai', r.have_tingpailianzhuang]].filter(x => x[1]).map(x => x[0]),
             dealerEnds: [['win', r.have_helezhongju], ['tenpai', r.have_tingpaizhongju]].filter(x => x[1]).map(x => x[0]),
         },

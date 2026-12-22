@@ -10,6 +10,20 @@
     const yesNo = on => on ? 'Yes' : 'No';
     const onAny = list => list.length ? 'On a ' + list.join(' or ') : 'No';
 
+    const capital = text => text.replace(/^./, c => c.toUpperCase());
+
+    // Modes with rules of their own, summed up from the game's description of them.
+    const SPECIAL_RULES = {
+        'Limitless Asura': [
+            ['Wild tile', 'Everyone is dealt one. It stands for any tile except a red five, and can\'t be discarded or used in a call'],
+            ['Tile exchange', 'Each player swaps 3 tiles with another player after the deal'],
+            ['Hand ends', 'After 3 players have won, or at an exhaustive draw'],
+            ['Dealer repeats', 'Never, and there is no honba'],
+            ['Noten payment', '1,000 to each tenpai player from each noten player'],
+            ['Pao', 'Off'],
+        ],
+    };
+
     // [heading, [[name, value], ...]] for the rules worth showing; scoring comes from
     // data.scoring, which includes any overrides in config.json.
     function ruleGroups(s, r) {
@@ -20,43 +34,50 @@
         const target = r.targetPoints.toLocaleString();
         const [turn, extra] = r.thinkingTime;
         const h = r.hands, d = r.draws; // missing from standings written before these were read
+        const special = r.specialMode && !h; // its own rules replace the usual ones
         const groups = [
             ['Format', [
                 ranking && ['Ranking', ranking],
+                r.specialMode && ['Mode', r.specialMode],
                 ['Game', `${r.players}-player${r.length ? ', ' + r.length : ''}`],
                 ['Starting points', s.startingPoints.toLocaleString()],
                 ['Return points', s.returnPoints.toLocaleString()],
-                r.targetPoints && r.extraRound !== false && ['Points to win', `${target} for 1st, or the game goes on`],
+                r.targetPoints && r.extraRound !== false && !special && ['Points to win', `${target} for 1st, or the game goes on`],
                 ['Uma', s.uma.map(signed).join(' / ')],
                 ['Oka', oka ? `${signed(oka)} for 1st` : 'None'],
                 ['Bust', r.bust ? 'The game ends if a player drops below 0' : 'Off, play continues below 0'],
                 (turn || extra) && ['Thinking time', `${turn} + ${extra} seconds`],
             ]],
-            ['Hands', [
-                ['Red fives', r.redFives ? String(r.redFives) : 'None'],
-                ['Open tanyao', yesNo(r.openTanyao)],
-                ['Minimum han', String(r.minHan)],
-                ['Multiple ron', r.headBump ? 'No, head bump' : r.tripleRonAborts ? 'Double ron; triple ron is a draw' : 'Yes'],
-                ...(h ? [
-                    ['Kiriage mangan', yesNo(h.kiriage)],
-                    ['Double yakuman', yesNo(h.doubleYakuman)],
-                    ['Combined yakuman', yesNo(h.combinedYakuman)],
-                    ['Counted yakuman', yesNo(h.countedYakuman)],
-                    ['Renhou', yesNo(h.renhou)],
-                    h.localYaku && ['Local yaku', 'Yes'],
-                    ['Ippatsu', yesNo(h.ippatsu)],
-                    ['Ura dora', yesNo(h.uraDora)],
-                    ['Open kan dora', h.openKanDoraAtOnce ? 'Shown right away' : 'Shown after the discard'],
-                    ['Swap calling', yesNo(h.swapCalling)],
-                    ['Riichi with no draw left', yesNo(h.riichiWithoutDraw)],
-                    ['Double wind pair', `${h.doubleWindFu} fu`],
-                    ['Kokushi robs closed kan', yesNo(h.kokushiRobsClosedKan)],
-                ] : []),
-            ]],
         ];
+        if (special) {
+            if (SPECIAL_RULES[r.specialMode]) groups.push([`${r.specialMode} rules`, SPECIAL_RULES[r.specialMode]]);
+            return groups.map(([title, rows]) => [title, rows.filter(Boolean)]);
+        }
+        groups.push(['Hands', [
+            ['Red fives', r.redFives ? String(r.redFives) : 'None'],
+            ['Open tanyao', yesNo(r.openTanyao)],
+            ['Minimum han', String(r.minHan)],
+            ['Multiple ron', r.headBump ? 'No, head bump' : r.tripleRonAborts ? 'Double ron; triple ron is a draw' : 'Yes'],
+            ...(h ? [
+                ['Kiriage mangan', yesNo(h.kiriage)],
+                'doubleYakuman' in h && ['Double yakuman', yesNo(h.doubleYakuman)],
+                ['Combined yakuman', yesNo(h.combinedYakuman)],
+                ['Counted yakuman', yesNo(h.countedYakuman)],
+                h.renhou && ['Renhou', capital(String(h.renhou))],
+                h.localYaku && ['Local yaku', 'Yes'],
+                h.pao && ['Pao', capital(h.pao)],
+                ['Ippatsu', yesNo(h.ippatsu)],
+                ['Ura dora', yesNo(h.uraDora)],
+                ['Open kan dora', h.openKanDoraAtOnce ? 'Shown right away' : 'Shown after the discard'],
+                'swapCalling' in h && ['Swap calling', yesNo(h.swapCalling)],
+                'riichiWithoutDraw' in h && ['Riichi with no draw left', yesNo(h.riichiWithoutDraw)],
+                h.doubleWindFu && ['Double wind pair', `${h.doubleWindFu} fu`],
+                'kokushiRobsClosedKan' in h && ['Kokushi robs closed kan', yesNo(h.kokushiRobsClosedKan)],
+            ] : []),
+        ]]);
         if (d) groups.push(['Draws and dealer', [
             ['Nagashi mangan', yesNo(d.nagashiMangan)],
-            ['Abortive draws', d.abortive.join(', ').replace(/^./, c => c.toUpperCase()) || 'None'],
+            ['Abortive draws', capital(d.abortive.join(', ')) || 'None'],
             ['Dealer repeats', onAny(d.dealerRepeats)],
             ['Dealer can end game', d.dealerEnds.length ? `When 1st in the last hand, on a ${d.dealerEnds.join(' or ')}` : 'No'],
         ]]);

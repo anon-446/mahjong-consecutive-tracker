@@ -106,7 +106,7 @@ test('scoreCheck counts results that differ from the server', async () => {
 test('the rules shown on About are read from the tournament settings', async () => {
     const { gameRulesFromDetail } = await import('../src/mjsoul.mjs');
     const detail_rule = { fandian: 30000, can_jifei: true, dora_count: 3, shiduan: 1, fanfu: 2, time_fixed: 5, time_add: 20 };
-    const { hands, draws, extraRound, ...basic } = gameRulesFromDetail({ game_mode: { mode: 2, detail_rule } });
+    const { hands, draws, extraRound, specialMode, ...basic } = gameRulesFromDetail({ game_mode: { mode: 2, detail_rule } });
     assert.deepEqual(basic, { length: 'South', targetPoints: 30000,
         bust: true, redFives: 3, openTanyao: true, minHan: 2, headBump: false, tripleRonAborts: false, thinkingTime: [5, 20] });
     const none = gameRulesFromDetail({ game_mode: { mode: 11, detail_rule: {} } }); // left out = off
@@ -119,8 +119,18 @@ test('the rules shown on About are read from the tournament settings', async () 
     const strict = get({ have_qieshangmanguan: true, disable_double_yakuman: 1, disable_composite_yakuman: 1, disable_leijiyiman: true,
         disable_double_wind_four_fu: 1, disable_angang_guoshi: 1, enable_renhe: 2 }).hands;
     assert.deepEqual([strict.kiriage, strict.doubleYakuman, strict.combinedYakuman, strict.countedYakuman, strict.doubleWindFu,
-        strict.kokushiRobsClosedKan, strict.renhou], [true, false, false, false, 2, false, true]);
+        strict.kokushiRobsClosedKan, strict.renhou, strict.pao], [true, false, false, false, 2, false, 'yakuman', 'daisangen, daisuushi']);
+    assert.deepEqual([get({ enable_renhe: 1 }).hands.renhou, get({ enable_baopai_extend_settings: 1 }).hands.pao, get({ enable_baopai_extend_settings: 2 }).hands.pao],
+        ['mangan', 'daisangen, daisuushi, suukantsu', 'off']);
     assert.deepEqual(draws.abortive, []);
     assert.deepEqual(get({ have_sigangsanle: true, have_jiuzhongjiupai: true, have_helelianzhuang: true }).draws,
         { nagashiMangan: false, abortive: ['four kans', 'nine terminals'], dealerRepeats: ['win'], dealerEnds: [] });
+
+    // a special mode's own rules replace the detailed settings, except in DoraDorara
+    const asura = get({ wanxiangxiuluo_mode: 1, have_qieshangmanguan: true });
+    assert.deepEqual([asura.specialMode, asura.hands, asura.draws], ['Limitless Asura', null, null]);
+    assert.equal(get({ dora3_mode: 1 }).specialMode, 'DoraDorara');
+    assert.ok(get({ dora3_mode: 1 }).hands);
+    // settings only offered for four players are left out for three
+    assert.ok(!('renhou' in gameRulesFromDetail({ game_mode: { mode: 12, detail_rule: {} } }).hands));
 });
