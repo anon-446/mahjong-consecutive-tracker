@@ -1,6 +1,7 @@
 {
   "tournaments": [
-    { "id": 635535 }
+    { "id": 635535 },
+    { "id": 318451 }
   ],
   "streakLength": 5,
   "pollSeconds": 300,
