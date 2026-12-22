@@ -12,18 +12,6 @@
 
     const capital = text => text.replace(/^./, c => c.toUpperCase());
 
-    // Modes with rules of their own, summed up from the game's description of them.
-    const SPECIAL_RULES = {
-        'Limitless Asura': [
-            ['Wild tile', 'Everyone is dealt one. It stands for any tile except a red five, and can\'t be discarded or used in a call'],
-            ['Tile exchange', 'Each player swaps 3 tiles with another player after the deal'],
-            ['Hand ends', 'After 3 players have won, or at an exhaustive draw'],
-            ['Dealer repeats', 'Never, and there is no honba'],
-            ['Noten payment', '1,000 to each tenpai player from each noten player'],
-            ['Pao', 'Off'],
-        ],
-    };
-
     // [heading, [[name, value], ...]] for the rules worth showing; scoring comes from
     // data.scoring, which includes any overrides in config.json.
     function ruleGroups(s, r) {
@@ -34,7 +22,7 @@
         const target = r.targetPoints.toLocaleString();
         const [turn, extra] = r.thinkingTime;
         const h = r.hands, d = r.draws; // missing from standings written before these were read
-        const special = r.specialMode && !h; // its own rules replace the usual ones
+        const special = r.specialMode && !h; // its own rules replace the usual ones, so only name it
         const groups = [
             ['Format', [
                 ranking && ['Ranking', ranking],
@@ -49,10 +37,7 @@
                 (turn || extra) && ['Thinking time', `${turn} + ${extra} seconds`],
             ]],
         ];
-        if (special) {
-            if (SPECIAL_RULES[r.specialMode]) groups.push([`${r.specialMode} rules`, SPECIAL_RULES[r.specialMode]]);
-            return groups.map(([title, rows]) => [title, rows.filter(Boolean)]);
-        }
+        if (special) return groups.map(([title, rows]) => [title, rows.filter(Boolean)]);
         groups.push(['Hands', [
             ['Red fives', r.redFives ? String(r.redFives) : 'None'],
             ['Open tanyao', yesNo(r.openTanyao)],
