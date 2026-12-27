@@ -1,7 +1,7 @@
 // Write the standings the web page reads, from what is in the database:
 //   <outDir>/tournaments.json   the tournaments, in config order (the page's menu)
 //   <outDir>/data/<id>.json     one tournament's standings
-import { writeFileSync, renameSync, mkdirSync } from 'node:fs';
+import { writeFileSync, renameSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildStandings, scoreCheck } from './scoring.mjs';
 import { tournamentScoring } from './config.mjs';
@@ -54,6 +54,10 @@ export function writeStandings(db, cfg) {
             leader: lead && { nickname: lead.nickname, best: lead.best.total },
             check, file: `data/${t.id}.json` });
     }
+    // a tournament taken out of config.json leaves the site too (its games stay in the database)
+    const listed = new Set(cfg.tournaments.map(t => t.id + '.json'));
+    for (const file of readdirSync(join(cfg.outDir, 'data')))
+        if (/^\d+\.json$/.test(file) && !listed.has(file)) rmSync(join(cfg.outDir, 'data', file));
     writeJson(join(cfg.outDir, 'tournaments.json'), {
         writtenAt,
         tournaments: index.map(({ check, ...rest }) => rest),
